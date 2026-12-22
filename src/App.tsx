@@ -8,6 +8,9 @@ import { Backdrop } from './ui/Backdrop'
 const Search = lazy(() => import('./ui/Search'))
 const Explore = lazy(() => import('./pages/Explore')), Learn = lazy(() => import('./pages/Learn')), LessonPage = lazy(() => import('./pages/LessonPage')), Labs = lazy(() => import('./pages/Labs')), LabPage = lazy(() => import('./pages/LabPage')), Research = lazy(() => import('./pages/Research')), NotFound = lazy(() => import('./pages/NotFound'))
 
+/** Handmade AI, the companion site where people build their own models. Set VITE_BUILD_URL to its public address before publishing. Without it, the link shows only on this computer. */
+const BUILD_URL: string = import.meta.env.VITE_BUILD_URL || (location.hostname === 'localhost' ? 'http://localhost:5182/' : '')
+
 export default function App() {
   return <MotionConfig reducedMotion="user"><BrowserRouter><Shell /></BrowserRouter></MotionConfig>
 }
@@ -43,6 +46,7 @@ function Shell() {
         <nav className={'nav-links' + (menu ? ' open' : '')} aria-label="Main">
           {['Explore', 'Learn', 'Labs', 'Research'].map((n) => <NavLink key={n} to={`/${n.toLowerCase()}`}>{n}</NavLink>)}
           <button type="button" onClick={() => { setMenu(false); setSearch(true) }}>Search<kbd>/</kbd></button>
+          {BUILD_URL && <a href={BUILD_URL}>Projects to build</a>}
         </nav>
       </div></header>
       <main id="main"><Suspense fallback={<div style={{ minHeight: '80vh' }} />}><Routes>
