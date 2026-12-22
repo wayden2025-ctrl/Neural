@@ -12,6 +12,8 @@ import { hue, hueVars } from '../ui/topics'
 import { lab } from '../content/labs'
 import { paper } from '../content/papers'
 import { Code } from '../ui/Code'
+import { After, Before, useCheck } from '../ui/BeforeAfter'
+import { CtaButton } from '../ui/Cta'
 import { Disclosure } from '../ui/controls'
 import { PaperList } from '../ui/bits'
 import { markDone, useTitle } from '../ui/hooks'
@@ -31,12 +33,14 @@ function Body({ l }: { l: Lesson }) {
     f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f)
   }, [])
   const jump = (id: string) => { const e = document.getElementById(id); if (e) glideTo(e) }
-  const about = <><p className="lead">{l.lead}</p><p className="small">{AFTER[l.id] ? <>This builds on <Link className="link" to={`/learn/${AFTER[l.id]}`}>{lesson(AFTER[l.id]!)!.title.toLowerCase()}</Link>.</> : 'You do not need to read anything first.'}</p></>
+  const check = useCheck(l.id), toLab = () => jump('demo')
+  const about = <><p className="lead">{l.lead}</p><p className="small">{AFTER[l.id] ? <>This builds on <Link className="link" to={`/learn/${AFTER[l.id]}`}>{lesson(AFTER[l.id]!)!.title.toLowerCase()}</Link>.</> : 'You do not need to read anything first.'}</p><CtaButton onClick={() => jump(check.asked ? 'demo' : 'before')}>Try it now</CtaButton></>
   return <>{deep ? <LessonWorld id={l.labId} word={WORD[l.id]} title={l.title}>{about}</LessonWorld> : <PageTop title={l.title} model={l.labId}>{about}</PageTop>}<motion.i className="read" style={{ scaleX: scrollYProgress, ...hueVars(l.labId) }} aria-hidden /><div ref={body} className={'wash' + (deep ? ' over' : '')} style={deepVars(l.labId)}><Backdrop art={hue(l.labId).art} /><div className="wrap page">
     <div className="toc-m"><label className="sr" htmlFor="toc-s">Section</label><select id="toc-s" className="select" value={on} onChange={(e) => jump(e.target.value)}>{SECS.map(([id, n], k) => <option key={id} value={id}>{k + 1}. {n}</option>)}</select></div>
     <div className="lesson">
       <nav className="toc" aria-label="Lesson sections"><i style={{ transform: `translateY(${SECS.findIndex(([id]) => id === on) * 34}px)` }} />{SECS.map(([id, n]) => <a key={id} href={`#${id}`} className={on === id ? 'on' : ''} aria-current={on === id ? 'location' : undefined} onClick={(e) => { e.preventDefault(); jump(id); history.replaceState(history.state, '', `#${id}`) }}>{n}</a>)}</nav>
       <article className="prose">
+        <Before c={check} go={toLab} />
         <section id="intro"><Words>Introduction</Words>{l.intro}</section>
         <section id="intuition"><Words>The intuition</Words>{l.intuition}</section>
         <section id="visual"><Words>See it</Words>{l.visual.lead}<Rise by={60}><figure className="fig"><div className="fig-in">{l.visual.fig}</div><figcaption>{l.visual.caption}</figcaption></figure></Rise></section>
@@ -44,7 +48,7 @@ function Body({ l }: { l: Lesson }) {
         <section id="math"><Words>The mathematics</Words>{l.math}{l.deeper.map((d) => <Disclosure key={d.title} title={d.title}>{d.body}</Disclosure>)}</section>
         <section id="code"><Words>In code</Words><p>{l.codeLead}</p><Rise by={50}><Code>{l.code}</Code></Rise></section>
         <section id="applications"><Words>Where it is used</Words><div className="apps">{l.apps.map(([t, d]) => <Rise key={t} by={44}><div className="app"><h3>{t}</h3><p>{d}</p></div></Rise>)}</div></section>
-        <section id="check"><Words>Check yourself</Words><Check id={l.id} qs={l.quiz} /><Rise by={50}><div className="recap"><h3>What to remember</h3><ul>{l.recap.map((r) => <li key={r}>{r}</li>)}</ul></div></Rise></section>
+        <section id="check"><Words>Check yourself</Words><After c={check} /><Check id={l.id} qs={l.quiz} /><Rise by={50}><div className="recap"><h3>What to remember</h3><ul>{l.recap.map((r) => <li key={r}>{r}</li>)}</ul></div></Rise></section>
         <section id="reading"><Words>Further reading</Words><PaperList items={l.reading.map(paper)} /></section>
       </article>
     </div></div></div>

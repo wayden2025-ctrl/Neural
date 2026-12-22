@@ -9,7 +9,7 @@ import { useReduced } from '../ui/hooks'
 import { RIGHT } from '../show/galaxy'
 const webgl = (() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })()
 const Hero3D = lazy(() => import('../show/Hero3D'))
-const Lead = () => <><p className="lead">Explore the mathematics, algorithms, and architectures behind artificial intelligence through interactive learning experiences.</p><div className="row"><Shout kind="sun" to="/learn">Explore the Curriculum</Shout><Shout kind="pale" to="/labs">Enter the Labs</Shout></div></>
+const Lead = () => <><p className="lead">See how AI actually works by changing real models yourself. Made for high school students, and you do not need calculus to run the experiments.</p><div className="row"><Shout kind="sun" to="/learn">Start a Lesson</Shout><Shout kind="pale" to="/labs">Try the Labs</Shout></div></>
 
 function Beat({ p, at, children }: { p: MotionValue<number>; at: number; children: React.ReactNode }) {
   const o = useTransform(p, [at - 0.09, at - 0.03, at + 0.05, at + 0.1], [0, 1, 1, at > 0.9 ? 1 : 0]), x = useTransform(p, [at - 0.09, at, at + 0.1], [90, 0, at > 0.9 ? 0 : -90])
