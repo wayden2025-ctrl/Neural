@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Lab pictures</title>
+<script>
+// Time only moves when the recorder says so, which makes every recording smooth on any computer.
+let now = 0, id = 0, q = new Map()
+performance.now = () => now
+window.requestAnimationFrame = (f) => { q.set(++id, f); return id }
+window.cancelAnimationFrame = (i) => q.delete(i)
+window.IntersectionObserver = class { constructor(f) { this.f = f } observe(t) { setTimeout(() => this.f([{ isIntersecting: true, intersectionRatio: 1, target: t }], this)) } unobserve() {} disconnect() {} takeRecords() { return [] } }
+window.ResizeObserver = class { constructor(f) { this.f = f } observe(t) { setTimeout(() => this.f([{ target: t, contentRect: t.getBoundingClientRect() }], this)) } unobserve() {} disconnect() {} }
+window.tick = (ms) => { now += ms; const a = [...q.values()]; q.clear(); for (const f of a) f(now) }
+</script>
+<style>body{margin:0;background:#222} #root,.scene{width:1200px;height:800px!important;position:relative;overflow:hidden} .scene canvas{display:block} .scene-tools,.scene-hint,.tag3{display:none} #out{position:fixed;left:0;top:0;width:900px;height:600px;z-index:9}</style>
+<div id="root"></div><canvas id="out" width="1200" height="800"></canvas><script type="module" src="./main.tsx"></script>
