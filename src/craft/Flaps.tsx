@@ -9,11 +9,7 @@ import { Copies, damp, Etch, grip, Lamps, Note, Part, pose, put, Studio, Table, 
 import { wheel } from './Watch'
 
 const SET = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ.,?\'-', W = 0.335, H = 0.56, TW = 0.3, TH = 0.245, N = ROWS * COLS, BW = COLS * W, BH = ROWS * H, MID = 2.75, X = (c: number) => (c - (COLS - 1) / 2) * W, Y = (r: number) => MID + ((ROWS - 1) / 2 - r) * H, CREAM = new Color('#F6EBD2'), GOLD = new Color('#FFC02E'), PINK = new Color('#FF86B4'), MINT = new Color('#4CF0A9')
-const glyphs = () => {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, F = '760 190px "Big Shoulders Variable"', t = new CanvasTexture(c); c.width = c.height = 1024; t.anisotropy = 8
-  const draw = () => { g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = F + ', "Onest Variable", sans-serif'; [...SET].forEach((s, i) => g.fillText(s, (i % 8) * 128 + 64, Math.floor(i / 8) * 204.8 + 108, 112)); t.needsUpdate = true }
-  draw(); void document.fonts.load(F, SET).then(draw); return t
-}
+const glyphs = () => { const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '640 158px "Onest Variable", sans-serif'; [...SET].forEach((s, i) => { g.save(); g.translate((i % 8) * 128 + 64, Math.floor(i / 8) * 204.8 + 106); g.scale(0.9, 1); g.fillText(s, 0, 0); g.restore() }); const t = new CanvasTexture(c); t.anisotropy = 8; return t }
 /** One half of a letter card. Letters are printed on both halves, split at the hinge. */
 function half(top: boolean) { const g = new PlaneGeometry(TW, TH, 1, 1).translate(0, top ? TH / 2 + 0.006 : -TH / 2 - 0.006, 0), u = g.getAttribute('uv'); for (let i = 0; i < u.count; i++) u.setY(i, top ? 0.5 + u.getY(i) * 0.5 : u.getY(i) * 0.5); return g }
 function card(map: CanvasTexture) {
