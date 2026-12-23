@@ -4,7 +4,7 @@ import type { Q, World } from '../engine/gridworld'
 import { SEVEN, type Spot } from '../guide/logic'
 import type { Dial, Kind } from '../guide/steps'
 import { Warm } from '../show/studio'
-import { Pace } from '../worlds/stage'
+import { Pace, useSharp } from '../worlds/stage'
 import { TALK } from '../guide/talk'
 import Flaps from './Flaps'
 import Marbles from './Marbles'
@@ -25,9 +25,9 @@ const VIEWS: Record<Kind, [V3, V3][]> = {
   descent: [[[8, 8.2, 13.2], [0, 1.9, 0]], [[1.6, 6, 5.2], [-1.5, 2.6, -1.4]], [[3.6, 7.2, 8], [-0.7, 1.9, -0.7]], [[6, 9.8, 12], [0, 1.6, 0]], [[3.4, 11, 11.8], [0, 1.5, 0]], [[-5.4, 11, 12.4], [0, 1.6, 0]]],
 }
 export default function Machine(o: MachineProps) {
-  const [ready, setReady] = useState(false), views = VIEWS[o.kind], px = o.px ?? SEVEN
-  return <div className={'start-3d' + (ready ? ' ready' : '')} aria-hidden><Canvas shadows="percentage" frameloop={ready || still() ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: views[0][0], fov: 34, near: 0.1, far: 80 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
-    <Warm done={() => setReady(true)} /><Pace max={1.5} /><Rig views={views} step={o.step} />
+  const [ready, setReady] = useState(false), [sharp, setSharp] = useSharp(1.5), views = VIEWS[o.kind], px = o.px ?? SEVEN
+  return <div className={'start-3d' + (ready ? ' ready' : '')} aria-hidden><Canvas shadows="percentage" frameloop={ready || still() ? 'always' : 'never'} dpr={sharp} camera={{ position: views[0][0], fov: 34, near: 0.1, far: 80 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
+    <Warm done={() => setReady(true)} /><Pace set={setSharp} /><Rig views={views} step={o.step} />
     {o.kind === 'gears' ? <Watch step={o.step} turn={o.turn} wind={o.wind} /> : o.kind === 'descent' ? <Valley step={o.step} at={o.at} trail={o.trail} rate={o.rate} place={o.place} /> : o.kind === 'vision' ? <Pins step={o.step} v={o.dial.window} px={px} paint={o.paint} /> : o.kind === 'words' ? <Flaps step={o.step} pick={o.pick < 0 ? TALK.words.length - 1 : o.pick} choose={o.choose} /> : o.kind === 'robot' ? <Maze step={o.step} world={o.world} q={o.q} pos={o.pos} /> : <Marbles step={o.step} sun={o.dial.sun} care={o.dial.care} />}
   </Canvas></div>
 }

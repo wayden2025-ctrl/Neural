@@ -8,7 +8,7 @@ import { useMedia, useReduced, webgl } from '../ui/hooks'
 import { inTurn } from '../show/kit'
 import { Warm } from '../show/studio'
 import { Dust } from '../worlds/parts'
-import { Pace } from '../worlds/stage'
+import { Pace, useSharp } from '../worlds/stage'
 
 class Guard extends Component<{ fallback: ReactNode; children: ReactNode }, { bad: boolean }> {
   state = { bad: false }
@@ -36,7 +36,7 @@ export function Scene({ children, label, camera = [6, 4, 8], target = [0, 0, 0],
 }) {
   const box = useRef<HTMLDivElement>(null), ctl = useRef<ComponentRef<typeof OrbitControls>>(null)
   const small = useMedia('(max-width: 720px)'), h = small ? Math.min(height ?? 340, 340) : height
-  const touch = useMedia('(pointer: coarse)'), [live, setLive] = useState(false), [go, setGo] = useState(false), [seen, setSeen] = useState(false), [ready, setReady] = useState(false), reduced = useReduced()
+  const touch = useMedia('(pointer: coarse)'), [live, setLive] = useState(false), [go, setGo] = useState(false), [seen, setSeen] = useState(false), [ready, setReady] = useState(false), reduced = useReduced(), [sharp, setSharp] = useSharp(touch ? 1.4 : 1.6)
   useEffect(() => {
     if (!box.current) return
     let drop = () => {}, begun = false; const near = new IntersectionObserver(([e]) => { if (e.isIntersecting && !begun) { begun = true; drop = inTurn(() => setGo(true)) } }, { rootMargin: '300px' }), see = new IntersectionObserver(([e]) => setSeen(e.isIntersecting))
@@ -66,9 +66,9 @@ export function Scene({ children, label, camera = [6, 4, 8], target = [0, 0, 0],
         if (k) { turn(k[0], k[1]); e.preventDefault() } else if (e.key === '+' || e.key === '=') zoom(0.88); else if (e.key === '-') zoom(1.14)
       }}>
       {go && <Guard fallback={alt}>
-        <Canvas flat frameloop={!ready ? 'never' : !alive || reduced ? 'demand' : seen ? 'always' : 'never'} dpr={[1, touch ? 1.4 : 1.6]} camera={{ position: camera, fov, near: 0.1, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }} aria-hidden>
+        <Canvas flat frameloop={!ready ? 'never' : !alive || reduced ? 'demand' : seen ? 'always' : 'never'} dpr={sharp} camera={{ position: camera, fov, near: 0.1, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }} aria-hidden>
           <Warm done={() => setReady(true)} />
-          {alive && <Pace max={touch ? 1.4 : 1.75} />}<Dust color="#C9C4FF" n={150} size={maxDistance * 0.3} />
+          {alive && <Pace set={setSharp} />}<Dust color="#C9C4FF" n={150} size={maxDistance * 0.3} />
           <ambientLight intensity={2.1} /><directionalLight position={[6, 10, 8]} intensity={1.5} /><directionalLight position={[-6, 4, -6]} intensity={1.2} color="#7FD8FF" /><directionalLight position={[7, -2, -4]} intensity={0.9} color="#FF9AC8" />
           <OrbitControls ref={ctl} makeDefault enableDamping dampingFactor={0.12} enableZoom={live} enableRotate={!touch || live} enablePan={!touch || live} target={target} minDistance={minDistance} maxDistance={maxDistance} />
           <Fit fov={fov} aspect={aspect} />

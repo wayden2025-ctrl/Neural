@@ -1,20 +1,13 @@
-import { lazy } from 'react'
 import { Link } from 'react-router'
-import { motion } from 'motion/react'
-import { LABS } from '../content/labs'
-import { LOOKS } from '../beads/looks'
-import { Stage, Words3, type Story } from '../beads/Stage'
+import { LABS, lab } from '../content/labs'
+import { LabReel } from '../beads/LabReel'
 import { LabShot } from '../ui/LabShot'
 import { Shout } from '../ui/Cta'
 import { Words } from '../ui/Rise'
 import { useTitle } from '../ui/hooks'
 
-const Beads = lazy(() => import('../beads/Shared')), GROUPS = [['Learning', 'How weights get better', 'tiles'], ['Seeing', 'From pixels to digits', 'wall'], ['Language', 'Inside a small transformer', 'sheets'], ['Acting', 'Learning from reward', 'maze']] as const
-const IDS = ['wave', ...GROUPS.map((g) => g[2])], LOOK = IDS.map((id) => LOOKS[id]), BIG = ['', ...GROUPS.map((g) => g[0])]
-const STORIES: Story[] = GROUPS.map(([g, line, shape]) => ({ id: g.toLowerCase(), name: g, see: LOOKS[shape].see, body: (a, b) => <><motion.h2 style={{ y: a }}>{line}</motion.h2>
-  <motion.ul className="asks" style={{ y: b }}>{LABS.filter((l) => l.group === g).map((l) => <li key={l.id}><Link to={`/labs/${l.id}`}><b>{l.ask}</b><span>{l.name}</span></Link></li>)}</motion.ul></> }))
 export default function Labs() {
   useTitle('Labs')
-  return <><Stage beads={Beads} ids={IDS} plates={LOOK} stories={STORIES} label="Kinds of lab" behind={(at) => <Words3 at={at} words={BIG} />} open={<><Words as="h1" now>Labs</Words><p className="lead">Nine experiments. Each one starts with a question.</p><div className="acts"><Shout to="/labs/neural-network">Start with the first</Shout></div></>} />
-    <section id="all" className="wrap after"><Words>All nine labs</Words><ul className="shots">{LABS.map((l) => <li key={l.id}><Link to={`/labs/${l.id}`}><LabShot id={l.id} /><h3>{l.ask}</h3><p><b>{l.name}.</b> {l.line}</p></Link></li>)}</ul></section></>
+  return <><LabReel open={<><Words as="h1" now>Labs</Words><p className="lead">Nine experiments. Scroll to look through them, or start with the first.</p><div className="acts"><Shout to="/labs/neural-network">Start with the first</Shout></div></>} />
+    <section id="all" className="wrap after"><Words>All nine labs</Words><ul className="shots">{LABS.map((l) => <li key={l.id}><Link to={`/labs/${l.id}`}><LabShot id={l.id} /><h3>{l.ask}</h3><p><b>{l.name}.</b> {l.line}</p><p className="first">{l.needs ? <><b>Do first:</b> {l.needs.map((n) => lab(n.id)!.name).join(', ')}</> : 'No other lab needed first'}</p></Link></li>)}</ul></section></>
 }

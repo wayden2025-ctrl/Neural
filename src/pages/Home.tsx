@@ -28,13 +28,13 @@ export default function Home() {
   return <>
     <Opening onInput={setDigit} />
 
-    <section className="ground over" data-ground="mint"><Backdrop art="dots" /><div className="wrap"><div className="split"><Words>Each ball adds up small votes</Words><p>This is one ball at work. It multiplies every pixel by a learned number and adds them up.</p></div><Rise><NeuronSum input={digit} /></Rise></div></section>
+    <section className="ground over" data-ground="mint"><Backdrop art="dots" /><div className="wrap"><div className="split"><Words>Each ball adds up small votes</Words><div><p className="plain">Think of a class vote. Every square says yes or no, and some votes count for more.</p><p>This is one ball, adding up all 196 votes. Point at a square to see its vote.</p></div></div><Rise><NeuronSum input={digit} /></Rise></div></section>
 
     <Descent />
 
-    <section className="sec train"><div className="wrap split"><Words>Training finds the numbers</Words><p>It starts with random numbers and practices. The goal: lift the drops under blue, lower them under orange.</p></div><TrainStrip /></section>
+    <section className="sec train"><div className="wrap split"><Words>Training finds the numbers</Words><div><p className="plain">Think of learning free throws. You shoot, see how far off you were, and adjust.</p><p>This AI starts with random numbers and does that 200 times. Its goal: high under blue, low under orange.</p></div></div><TrainStrip /></section>
 
-    <section className="ground" data-ground="sky"><Backdrop art="graph" /><div className="wrap"><div className="sec-h"><Words>See one idea four ways</Words><p>Move one, and all four change. They show the same number.</p></div><Rise><FourWays /></Rise><Link className="link" to="/learn/gradient-descent">Continue in the gradient descent lesson</Link></div></section>
+    <section className="ground" data-ground="sky"><Backdrop art="graph" /><div className="wrap"><div className="sec-h"><Words>See one idea four ways</Words><p><span className="plain">This is one step down the hill, up close.</span> Move the slider, and all four change together.</p></div><Rise><FourWays /></Rise><Link className="link" to="/learn/gradient-descent">Continue in the gradient descent lesson</Link></div></section>
 
     <Glide />
 

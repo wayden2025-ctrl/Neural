@@ -5,7 +5,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Group
 import type { MotionValue } from 'motion/react'
 import type { Digits } from '../ui/useDigits'
 import { useMedia } from '../ui/hooks'
-import { Pace } from '../worlds/stage'
+import { Pace, useSharp } from '../worlds/stage'
 import { Many, Studio, Wires, type Item, type V3 } from './kit'
 import { CELL, GX, n1, n2, out, OUT, routeFor, TURN } from './digitnet'
 import { cloudGeometry, cloudMaterial, tilesMaterial } from './cloud'
@@ -54,14 +54,14 @@ function Net({ d, s, known }: { d: Digits; s: Stage; /** The votes have arrived,
 
 
 /** The points themselves: a brain, then the squares of one picture, then the ink of 1,000 digits. */
-function Cloud({ s, d, atlas, count }: { s: Stage; d: Digits; atlas: Atlas; count: number }) {
-  const first = useRef(d.tr), geo = useMemo(() => cloudGeometry(count, first.current, atlas), [count, atlas]), mat = useMemo(cloudMaterial, []), t0 = useRef(-1), ref = useRef<Points>(null), { height, width } = useThree((q) => q.size), dpr = useThree((q) => q.viewport.dpr)
+function Cloud({ s, geo, count }: { s: Stage; geo: BufferGeometry; count: number }) {
+  const mat = useMemo(cloudMaterial, []), t0 = useRef(-1), ref = useRef<Points>(null), { height, width } = useThree((q) => q.size), dpr = useThree((q) => q.viewport.dpr)
   useEffect(() => () => geo.dispose(), [geo]); useEffect(() => () => mat.dispose(), [mat])
   useFrame(({ clock, camera }, dt) => {
     const u = mat.uniforms, t = clock.elapsedTime, cam = camera as PerspectiveCamera, tall = width / height < 0.9
     if (t0.current < 0) t0.current = t
     u.uT.value = t; u.uBorn.value = Math.min(1, (t - t0.current) / 2.6); u.uM1.value = s.m1; u.uM2.value = s.m2; u.uNet.value = s.net.current; u.uTiles.value = s.tiles
-    u.uPx.value = (height * dpr) / Math.tan((cam.fov * Math.PI) / 360) * (count < 50000 ? 1.35 : 1); u.uAsp.value = width / height; geo.setDrawRange(0, Math.round(count * (s.tiles > 0.98 || (s.net.current > 0.99 && s.m2 < 0.001) ? 1 / 36 : MathUtils.lerp(1, 0.34, Math.min(1, s.m1 * 1.6))))) // fewer points are drawn while they fly, none that cannot be seen
+    u.uPx.value = (height * dpr) / Math.tan((cam.fov * Math.PI) / 360) * (count < 50000 ? 1.35 : 1.22); u.uAsp.value = width / height; geo.setDrawRange(0, Math.round(count * (s.tiles > 0.98 || (s.net.current > 0.99 && s.m2 < 0.001) ? 1 / 36 : MathUtils.lerp(1, 0.34, Math.min(1, s.m1 * 1.6))))) // fewer points are drawn while they fly, none that cannot be seen
     u.uFocus.value = s.m2 > 0.5 ? cam.position.z : tall ? 15 : 13.2
     u.uRA.value = s.spin + BASE + Math.sin(t * 0.22) * 0.28; u.uRC.value = s.rc; u.uTouch.value = MathUtils.damp(u.uTouch.value, s.touch, 5, Math.min(dt, 0.05)); u.uMouse.value.lerp(s.mouse, 1 - Math.exp(-14 * Math.min(dt, 0.05)))
     if (tall) u.uA.value.set(0, 0.75, 0, 2); else u.uA.value.set(3.2, -0.05, 0, 3.6)
@@ -147,14 +147,14 @@ function Flight({ p, s, label, children }: { p: MotionValue<number>; s: Stage; l
   return <group ref={g}>{children}</group>
 }
 export default function Hero3D({ d, p, seen, known }: { d: Digits; p: MotionValue<number>; seen: boolean; known: boolean }) {
-  const [ready, setReady] = useState(false), [atlas, setAtlas] = useState<Atlas | null>(null), touch = useMedia('(pointer: coarse)'), [hot, setHot] = useState(-1), tag = useRef<HTMLDivElement>(null), net = useRef(0), g1 = useRef(0), g2 = useRef(0), g3 = useRef(0), bar = useRef(0), front = useRef(0), lines = useRef(0), nums = useRef(0), last = useRef(-1)
+  const [ready, setReady] = useState(false), [made, setMade] = useState<{ atlas: Atlas; geo: BufferGeometry } | null>(null), [sharp, setSharp] = useSharp(1.5), first = useRef(d.tr), count = useMedia('(pointer: coarse)') ? 46000 : 100000, [hot, setHot] = useState(-1), tag = useRef<HTMLDivElement>(null), net = useRef(0), g1 = useRef(0), g2 = useRef(0), g3 = useRef(0), bar = useRef(0), front = useRef(0), lines = useRef(0), nums = useRef(0), last = useRef(-1)
   const s = useMemo<Stage>(() => ({ p: 0, m1: 0, m2: 0, net, g1, g2, g3, bar, front, lines, nums, tiles: 0, spin: 0, vel: 0, mouse: new Vector2(9, 9), touch: 0, held: 0, hit: 99, at: new Vector3(), hot: -1, rc: 0, rc0: 0, you: 0 }), [])
-  useEffect(() => { let on = true; loadAtlas().then((a) => on && setAtlas(a)); return () => { on = false } }, [])
+  useEffect(() => { let on = true; loadAtlas().then(async (atlas) => { const geo = await cloudGeometry(count, first.current, atlas); if (on) setMade({ atlas, geo }) }); return () => { on = false } }, [count])
   const label = useMemo(() => (i: number, x: number, y: number) => { if (i !== last.current) { last.current = i; setHot(i) } if (tag.current && i >= 0) tag.current.style.transform = `translate(${x}px, ${y}px)` }, [])
   const ok = hot >= 0 && G.label[hot] === G.pred[hot]
   return <div className={'hero-3d' + (ready ? ' ready' : '')} role="img" aria-label={`A brain made of points. Scrolling turns it into the squares of a handwritten digit, then a trained neural network reading it${d.empty ? '' : `, which it reads as ${d.ans}`}, and then into a map of 1,000 digits.`}>
-    {atlas && <Canvas flat frameloop={ready && seen ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: WIDE[0][1], fov: 34, near: 0.1, far: 80 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}><Warm done={() => setReady(true)} /><Pace max={1.5} /><Studio /><Flight p={p} s={s} label={label}>
-      <Net d={d} s={s} known={known} /><Cloud s={s} d={d} atlas={atlas} count={touch ? 46000 : 150000} /><Tiles s={s} atlas={atlas} /><You s={s} d={d} atlas={atlas} />
+    {made && <Canvas flat frameloop={ready && seen ? 'always' : 'never'} dpr={sharp} camera={{ position: WIDE[0][1], fov: 34, near: 0.1, far: 80 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}><Warm done={() => setReady(true)} /><Pace set={setSharp} /><Studio /><Flight p={p} s={s} label={label}>
+      <Net d={d} s={s} known={known} /><Cloud s={s} geo={made.geo} count={count} /><Tiles s={s} atlas={made.atlas} /><You s={s} d={d} atlas={made.atlas} />
     </Flight></Canvas>}
     <div ref={tag} className={'tag3d' + (hot >= 0 ? ' on' : '')} aria-hidden>{hot >= 0 && <span>{ok ? <>Read as <b>{G.pred[hot]}</b>, {G.sure[hot]}% sure</> : <>This is a {G.label[hot]}. Read as <b>{G.pred[hot]}</b></>}</span>}</div>
   </div>

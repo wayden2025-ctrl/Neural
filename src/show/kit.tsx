@@ -1,6 +1,6 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Pace } from '../worlds/stage'
+import { Pace, useSharp } from '../worlds/stage'
 import { Reflections, Warm } from './studio'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, MathUtils, NormalBlending, Object3D, PerspectiveCamera, ShaderMaterial, Vector3 } from 'three'
 import { useReduced, webgl } from '../ui/hooks'
@@ -51,14 +51,14 @@ export function inTurn(start: () => void) {
   return () => { const i = waiting.indexOf(start); if (i >= 0) waiting.splice(i, 1) }
 }
 export function Stage({ children, camera = [3.4, 2.6, 7.4], fov = 30, aspect = 1.45, turn = 0.35, fallback = null, side, bare, calm, lit }: { /** The scene brings its own lights, with shadows. */ lit?: boolean; children: ReactNode; camera?: V3; fov?: number; aspect?: number; turn?: number; fallback?: ReactNode; side?: boolean; /** Leaves out the floor and rings. */ bare?: boolean; calm?: boolean }) {
-  const box = useRef<HTMLDivElement>(null), [near, setNear] = useState(false), [seen, setSeen] = useState(false), [ready, setReady] = useState(false), [warm, setWarm] = useState(false), reduced = useReduced()
+  const box = useRef<HTMLDivElement>(null), [near, setNear] = useState(false), [seen, setSeen] = useState(false), [ready, setReady] = useState(false), [warm, setWarm] = useState(false), [sharp, setSharp] = useSharp(1.5), reduced = useReduced()
   useEffect(() => {
     let drop = () => {}; const a = new IntersectionObserver(([e]) => { drop(); if (e.isIntersecting) drop = inTurn(() => setNear(true)); else { setNear(false); setReady(false); setWarm(false) } }, { rootMargin: '900px' }), b = new IntersectionObserver(([e]) => setSeen(e.isIntersecting))
     a.observe(box.current!); b.observe(box.current!); return () => { drop(); a.disconnect(); b.disconnect() }
   }, [])
   if (!webgl) return <div className="stage" ref={box}>{fallback}</div>
   return <div className={'stage' + (ready ? ' ready' : '')} ref={box} aria-hidden>{near && <Guard fallback={fallback}>
-    <Canvas resize={{ offsetSize: true, scroll: false }} flat shadows={lit ? 'percentage' : false} frameloop={!warm ? 'never' : reduced ? 'demand' : seen ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: camera, fov, near: 0.1, far: 80 }} gl={{ antialias: true, alpha: true }} ><Warm done={() => { setWarm(true); setTimeout(() => setReady(true), 60) }} /><Pace max={1.5} />
+    <Canvas resize={{ offsetSize: true, scroll: false }} flat shadows={lit ? 'percentage' : false} frameloop={!warm ? 'never' : reduced ? 'demand' : seen ? 'always' : 'never'} dpr={sharp} camera={{ position: camera, fov, near: 0.1, far: 80 }} gl={{ antialias: true, alpha: true }} ><Warm done={() => { setWarm(true); setTimeout(() => setReady(true), 60) }} /><Pace set={setSharp} />
       <Fit fov={fov} aspect={aspect} side={side} />{!lit && <Studio calm={calm} />}<Sway turn={turn}>{children}{!bare && <><Floor y={-1.55} r={3.1} /><Orbits r={2.35} /></>}</Sway>
     </Canvas></Guard>}</div>
 }

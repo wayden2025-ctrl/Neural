@@ -1,4 +1,4 @@
-import { Component, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Component, createContext, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, Vector3, type Group, type PerspectiveCamera } from 'three'
 import type { MotionValue } from 'motion/react'
@@ -17,10 +17,12 @@ const ease = (f: number) => f * f * (3 - 2 * f)
 export const ramp = (v: number, a: number, b: number) => ease(MathUtils.clamp((v - a) / (b - a), 0, 1))
 
 class Guard extends Component<{ children: ReactNode }, { bad: boolean }> { state = { bad: false }; static getDerivedStateFromError() { return { bad: true } } render() { return this.state.bad ? null : this.props.children } }
-/** Lowers the resolution a step when frames run long, so motion stays smooth on slower computers. */
-export function Pace({ max }: { max: number }) {
-  const set = useThree((s) => s.setDpr), s = useRef({ n: 0, sum: 0, d: Math.min(max, devicePixelRatio || 1) })
-  useFrame((_, raw) => { const ms = raw * 1000, q = s.current; if (ms > 90 || ms < 2) return; q.sum += ms; if (++q.n < 45) return; const mean = q.sum / q.n; q.n = q.sum = 0; if (mean > 21 && q.d > 0.8) { q.d = Math.max(0.8, q.d - 0.25); set(q.d) } })
+/** How sharp a scene is drawn. It is kept outside the scene, because a canvas that is handed a different value when its page updates is rebuilt, and that freezes the scroll. */
+export function useSharp(max: number) { return useState(() => Math.min(max, Math.max(1, devicePixelRatio || 1))) }
+/** Lowers the sharpness a step when frames run long, so motion stays smooth on slower computers. */
+export function Pace({ set }: { set: Dispatch<SetStateAction<number>> }) {
+  const s = useRef({ n: 0, sum: 0 })
+  useFrame((_, raw) => { const ms = raw * 1000, q = s.current; if (ms > 90 || ms < 2) return; q.sum += ms; if (++q.n < 45) return; const mean = q.sum / q.n; q.n = q.sum = 0; if (mean > 21) set((d) => (d > 0.8 ? Math.max(0.8, d - 0.25) : d)) })
   return null
 }
 function Rig({ p, shots, still, aside, children }: { p?: MotionValue<number>; shots: Shot[]; still: boolean; aside: boolean; children: ReactNode }) {
@@ -57,7 +59,7 @@ export function Clock({ children }: { children: ReactNode }) {
 }
 /** Full-bleed stage for one world. It draws only while on screen, and waits for page slides to finish before it starts. */
 export function Stage({ p, shots, seen, still = false, aside = false, children }: { p?: MotionValue<number>; shots: Shot[]; seen: boolean; still?: boolean; aside?: boolean; children: ReactNode }) {
-  const [go, setGo] = useState(false), [ready, setReady] = useState(false), [warm, setWarm] = useState(false), max = useMemo(() => (matchMedia('(pointer: coarse)').matches ? 1.4 : 1.6), [])
+  const [go, setGo] = useState(false), [ready, setReady] = useState(false), [warm, setWarm] = useState(false), max = useMemo(() => (matchMedia('(pointer: coarse)').matches ? 1.4 : 1.6), []), [sharp, setSharp] = useSharp(max)
   useEffect(() => { const t = setTimeout(() => setGo(true), document.documentElement.dataset.go ? 620 : 0); return () => clearTimeout(t) }, [])
-  return <div className={'world-3d' + (ready ? ' ready' : '')} aria-hidden>{go && <Guard><Canvas flat frameloop={warm && seen ? 'always' : 'never'} dpr={[1, max]} camera={{ position: shots[0][1], fov: 36, near: 0.1, far: 120 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}><Warm done={() => { setWarm(true); setTimeout(() => setReady(true), 60) }} /><Pace max={max} /><Rig p={p} shots={shots} still={still} aside={aside}>{children}</Rig></Canvas></Guard>}</div>
+  return <div className={'world-3d' + (ready ? ' ready' : '')} aria-hidden>{go && <Guard><Canvas flat frameloop={warm && seen ? 'always' : 'never'} dpr={sharp} camera={{ position: shots[0][1], fov: 36, near: 0.1, far: 120 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}><Warm done={() => { setWarm(true); setTimeout(() => setReady(true), 60) }} /><Pace set={setSharp} /><Rig p={p} shots={shots} still={still} aside={aside}>{children}</Rig></Canvas></Guard>}</div>
 }

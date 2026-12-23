@@ -27,7 +27,7 @@ const withBeads = (page: Promise<unknown>) => Promise.all([page, webgl && import
 /** Loads the next page before the slide begins, so it never slides in empty. */
 export const PAGES: [RegExp, (at: string) => Promise<unknown>][] = [
   [/^\/explore/, () => withBeads(import('../pages/Explore'))], [/^\/learn\/[^/]+\/start/, () => Promise.all([import('../pages/StartPage'), webgl && import('../craft/Machine')])], [/^\/learn\/./, () => withScene(import('../pages/LessonPage'))], [/^\/learn/, () => withBeads(import('../pages/Learn'))],
-  [/^\/labs\/[^/]+\/play/, (at) => Promise.all([import('../pages/LabPlay'), lab(at.split('/')[2])?.C.load()])], [/^\/labs\/./, () => withScene(import('../pages/LabPage'))], [/^\/labs/, () => withBeads(import('../pages/Labs'))], [/^\/research/, () => Promise.all([import('../pages/Research'), webgl && import('../research/Beads')])],
+  [/^\/labs\/[^/]+\/play/, (at) => Promise.all([import('../pages/LabPlay'), lab(at.split('/')[2])?.C.load()])], [/^\/labs\/./, () => withBeads(withScene(import('../pages/LabPage')))], [/^\/labs/, () => withBeads(import('../pages/Labs'))], [/^\/research/, () => Promise.all([import('../pages/Research'), webgl && import('../research/Beads')])],
 ]
 export const load = (path: string) => PAGES.find(([r]) => r.test(path))?.[1](path) ?? Promise.resolve()
 

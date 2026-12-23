@@ -52,7 +52,7 @@ function Shell() {
       <main id="main"><Suspense fallback={<div style={{ minHeight: '80vh' }} />}><Routes>
         <Route path="/" element={<Home />} /><Route path="/explore" element={<Explore />} /><Route path="/learn" element={<Learn />} /><Route path="/learn/:id" element={<LessonPage />} /><Route path="/labs" element={<Labs />} /><Route path="/labs/:id" element={<LabPage />} /><Route path="/labs/:id/play" element={<LabPlay />} /><Route path="/learn/:id/start" element={<StartPage />} /><Route path="/research" element={<Research />} /><Route path="*" element={<NotFound />} />
       </Routes></Suspense></main>
-      {!/^\/labs\/[^/]+\/?$|\/start\/?$/.test(loc.pathname) && <footer className="foot"><Backdrop art="contour" glow /><div className="wrap"><p className="foot-big">Every model on this site runs in your browser.</p></div><div className="wrap foot-in"><Link to="/" className="brand">NEURAL</Link><nav aria-label="Footer"><Link to="/explore">Explore</Link><Link to="/learn">Learn</Link><Link to="/labs">Labs</Link><Link to="/research">Research</Link></nav></div></footer>}
+      {!/\/start\/?$/.test(loc.pathname) && <footer className="foot"><Backdrop art="contour" glow /><div className="wrap"><p className="foot-big">Every model on this site runs in your browser.</p></div><div className="wrap foot-in"><Link to="/" className="brand">NEURAL</Link><nav aria-label="Footer"><Link to="/explore">Explore</Link><Link to="/learn">Learn</Link><Link to="/labs">Labs</Link><Link to="/research">Research</Link></nav></div></footer>}
       {search && <Suspense fallback={null}><Search onClose={() => setSearch(false)} /></Suspense>}
     </>
   )

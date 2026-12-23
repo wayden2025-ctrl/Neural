@@ -2,7 +2,7 @@ import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, MaxEquati
 import type { MlpTrace } from '../engine/digits'
 import { rng } from '../engine/rng'
 import { pixel } from './digitnet'
-import { G, GSCALE, TINT, type Atlas } from './galaxy'
+import { G, GSCALE, slices, TINT, type Atlas } from './galaxy'
 
 /* ---- the brain: two folded halves, temporal lobes, cerebellum, and stem, with the front toward +x ---- */
 const hash = (x: number, y: number, z: number) => { let h = (x * 374761393 + y * 668265263 + z * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 2147483648 - 1 }
@@ -44,11 +44,12 @@ function brainPoint(R: () => number, P: Float32Array, N: Float32Array, i: number
 }
 
 /** Every point has three homes: on the brain, in the squares of the picture, and in the ink of one of 1,000 digits. */
-export function cloudGeometry(n: number, tr: MlpTrace, atlas: Atlas) {
-  const R = rng(11), A = new Float32Array(n * 3), N = new Float32Array(n * 3), B = new Float32Array(n * 3), C = new Float32Array(n * 3), O = new Float32Array(n * 2), S = new Float32Array(n * 4), K = new Float32Array(n * 3)
+export async function cloudGeometry(n: number, tr: MlpTrace, atlas: Atlas) {
+  const pause = slices(), R = rng(11), A = new Float32Array(n * 3), N = new Float32Array(n * 3), B = new Float32Array(n * 3), C = new Float32Array(n * 3), O = new Float32Array(n * 2), S = new Float32Array(n * 4), K = new Float32Array(n * 3)
   const lit = Array.from(tr.input, (v, i) => [v, i]).filter(([v]) => v > 0.1).map(([, i]) => i)
   const ink = Array.from({ length: G.n }, (_, k) => { const o: number[] = []; for (let i = 0; i < 784; i++) if (atlas.px[k * 784 + i] > 110) o.push(i); return o })
   for (let i = 0; i < n; i++) {
+    if (i % 64 === 0) await pause()
     const dust = i < n / 36; for (let k = 0; k < 4; k++) S[i * 4 + k] = R()
     if (dust) { const r = 5 + 11 * R(), u = R() * 2 - 1, t = R() * 6.2832, s = Math.sqrt(1 - u * u); for (const X of [A, B, C]) { X[i * 3] = r * s * Math.cos(t); X[i * 3 + 1] = r * u * 0.6; X[i * 3 + 2] = r * s * Math.sin(t) - 3 } K.set([0.5, i % 10, 1], i * 3); continue }
     const h = brainPoint(R, A, N, i), q = R(); let b: number[]
@@ -108,7 +109,7 @@ export const cloudMaterial = () => new ShaderMaterial({
       if(dust){ col=mix(vec3(.55,.85,.95),cC,.35); a=(.2+.3*sin(uT*.8+s*40.)*aR.y)*uBorn; }
       float blur=dust?1.1:clamp(abs(-mv.z-uFocus)*.16*(1.-m1*(1.-m2)),0.,2.2), z=(m1<.5&&!dust?.0175:.022)+.014*aR.z; z*=1.+blur;
       gl_PointSize=clamp(uPx*z/-mv.z,1.,44.); a/=1.+blur*blur*1.4; a*=smoothstep(.6,2.2,-mv.z);
-      vC=vec4(col,a);
+      vC=vec4(col,a); if(a<.006) gl_Position=vec4(2.,2.,2.,1.); // nothing to see, so nothing to paint
     }`,
   fragmentShader: 'varying vec4 vC; void main(){ vec2 q=gl_PointCoord-.5; float d=dot(q,q)*4.; if(d>1.) discard; float f=(1.-d); vec3 c=vC.rgb*vC.a*f*1.35; gl_FragColor=vec4(c,max(c.r,max(c.g,c.b))); }',
 })
