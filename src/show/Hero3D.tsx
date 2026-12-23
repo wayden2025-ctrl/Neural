@@ -1,4 +1,3 @@
-import { Orbits } from './detail'
 import { Warm } from './studio'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
@@ -147,12 +146,6 @@ function Flight({ p, s, label, children }: { p: MotionValue<number>; s: Stage; l
   }, -1)
   return <group ref={g}>{children}</group>
 }
-/** Rings round the brain. They draw in and go as it starts to come apart. */
-function Halo({ s }: { s: Stage }) {
-  const g = useRef<Group>(null), tall = useThree((t) => t.size.width < t.size.height * 1.05)
-  useFrame(() => { const k = 1 - Math.min(1, s.m1 * 2.5); if (g.current) { g.current.visible = k > 0.01; g.current.scale.setScalar(0.4 + 0.6 * k) } })
-  return <group ref={g} position={tall ? [0, 0.75, 0] : [3.2, -0.05, 0]}><Orbits r={tall ? 2 : 3.1} color="#9FF0EE" /></group>
-}
 export default function Hero3D({ d, p, seen, known }: { d: Digits; p: MotionValue<number>; seen: boolean; known: boolean }) {
   const [ready, setReady] = useState(false), [atlas, setAtlas] = useState<Atlas | null>(null), touch = useMedia('(pointer: coarse)'), [hot, setHot] = useState(-1), tag = useRef<HTMLDivElement>(null), net = useRef(0), g1 = useRef(0), g2 = useRef(0), g3 = useRef(0), bar = useRef(0), front = useRef(0), lines = useRef(0), nums = useRef(0), last = useRef(-1)
   const s = useMemo<Stage>(() => ({ p: 0, m1: 0, m2: 0, net, g1, g2, g3, bar, front, lines, nums, tiles: 0, spin: 0, vel: 0, mouse: new Vector2(9, 9), touch: 0, held: 0, hit: 99, at: new Vector3(), hot: -1, rc: 0, rc0: 0, you: 0 }), [])
@@ -161,7 +154,7 @@ export default function Hero3D({ d, p, seen, known }: { d: Digits; p: MotionValu
   const ok = hot >= 0 && G.label[hot] === G.pred[hot]
   return <div className={'hero-3d' + (ready ? ' ready' : '')} role="img" aria-label={`A brain made of points. Scrolling turns it into the squares of a handwritten digit, then a trained neural network reading it${d.empty ? '' : `, which it reads as ${d.ans}`}, and then into a map of 1,000 digits.`}>
     {atlas && <Canvas flat frameloop={ready && seen ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: WIDE[0][1], fov: 34, near: 0.1, far: 80 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}><Warm done={() => setReady(true)} /><Pace max={1.5} /><Studio /><Flight p={p} s={s} label={label}>
-      <Net d={d} s={s} known={known} /><Cloud s={s} d={d} atlas={atlas} count={touch ? 46000 : 150000} /><Tiles s={s} atlas={atlas} /><You s={s} d={d} atlas={atlas} /><Halo s={s} />
+      <Net d={d} s={s} known={known} /><Cloud s={s} d={d} atlas={atlas} count={touch ? 46000 : 150000} /><Tiles s={s} atlas={atlas} /><You s={s} d={d} atlas={atlas} />
     </Flight></Canvas>}
     <div ref={tag} className={'tag3d' + (hot >= 0 ? ' on' : '')} aria-hidden>{hot >= 0 && <span>{ok ? <>Read as <b>{G.pred[hot]}</b>, {G.sure[hot]}% sure</> : <>This is a {G.label[hot]}. Read as <b>{G.pred[hot]}</b></>}</span>}</div>
   </div>
