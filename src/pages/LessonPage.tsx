@@ -11,9 +11,10 @@ import { Rise, Words } from '../ui/Rise'
 import { hue, hueVars } from '../ui/topics'
 import { lab } from '../content/labs'
 import { paper } from '../content/papers'
+import { SHORT } from '../content/short'
 import { Code } from '../ui/Code'
 import { After, Before, useCheck } from '../ui/BeforeAfter'
-import { CtaButton } from '../ui/Cta'
+import { Cta } from '../ui/Cta'
 import { Disclosure } from '../ui/controls'
 import { PaperList } from '../ui/bits'
 import { markDone, useTitle } from '../ui/hooks'
@@ -27,26 +28,26 @@ export default function LessonPage() {
   return l ? <Body key={l.id} l={l} /> : <NotFound />
 }
 function Body({ l }: { l: Lesson }) {
-  const [on, setOn] = useState<string>('intro'), L = lab(l.labId)!, ex = l.extraLab ? lab(l.extraLab) : undefined, i = LESSONS.indexOf(l), next = LESSONS[i + 1], deep = useWorlds(), body = useRef<HTMLDivElement>(null), { scrollYProgress } = useScroll({ target: body, offset: ['start 0.4', 'end end'] })
+  const [on, setOn] = useState<string>('intro'), S = SHORT[l.id], L = lab(l.labId)!, ex = l.extraLab ? lab(l.extraLab) : undefined, i = LESSONS.indexOf(l), next = LESSONS[i + 1], deep = useWorlds(), body = useRef<HTMLDivElement>(null), { scrollYProgress } = useScroll({ target: body, offset: ['start 0.4', 'end end'] })
   useEffect(() => {
     const f = () => { let c: string = 'intro'; for (const [id] of SECS) { const e = document.getElementById(id); if (e && e.getBoundingClientRect().top < innerHeight * 0.35) c = id } setOn(c) }
     f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f)
   }, [])
   const jump = (id: string) => { const e = document.getElementById(id); if (e) glideTo(e) }
   const check = useCheck(l.id), toLab = () => jump('demo')
-  const about = <><p className="lead">{l.lead}</p><p className="small">{AFTER[l.id] ? <>This builds on <Link className="link" to={`/learn/${AFTER[l.id]}`}>{lesson(AFTER[l.id]!)!.title.toLowerCase()}</Link>.</> : 'You do not need to read anything first.'}</p><CtaButton onClick={() => jump(check.asked ? 'demo' : 'before')}>Try it now</CtaButton></>
+  const about = <><p className="lead">{l.lead}</p><p className="small">{AFTER[l.id] ? <>This builds on <Link className="link" to={`/learn/${AFTER[l.id]}`}>{lesson(AFTER[l.id]!)!.title.toLowerCase()}</Link>.</> : 'You do not need to read anything first.'}</p><Cta to={`/learn/${l.id}/start`} kind="sun">Start from zero</Cta><Link className="link to-lab" to={`/labs/${l.labId}/play`}>Go to the lab</Link></>
   return <>{deep ? <LessonWorld id={l.labId} word={WORD[l.id]} title={l.title}>{about}</LessonWorld> : <PageTop title={l.title} model={l.labId}>{about}</PageTop>}<motion.i className="read" style={{ scaleX: scrollYProgress, ...hueVars(l.labId) }} aria-hidden /><div ref={body} className={'wash' + (deep ? ' over' : '')} style={deepVars(l.labId)}><Backdrop art={hue(l.labId).art} /><div className="wrap page">
     <div className="toc-m"><label className="sr" htmlFor="toc-s">Section</label><select id="toc-s" className="select" value={on} onChange={(e) => jump(e.target.value)}>{SECS.map(([id, n], k) => <option key={id} value={id}>{k + 1}. {n}</option>)}</select></div>
     <div className="lesson">
       <nav className="toc" aria-label="Lesson sections"><i style={{ transform: `translateY(${SECS.findIndex(([id]) => id === on) * 34}px)` }} />{SECS.map(([id, n]) => <a key={id} href={`#${id}`} className={on === id ? 'on' : ''} aria-current={on === id ? 'location' : undefined} onClick={(e) => { e.preventDefault(); jump(id); history.replaceState(history.state, '', `#${id}`) }}>{n}</a>)}</nav>
       <article className="prose">
         <Before c={check} go={toLab} />
-        <section id="intro"><Words>Introduction</Words>{l.intro}</section>
-        <section id="intuition"><Words>The intuition</Words>{l.intuition}</section>
-        <section id="visual"><Words>See it</Words>{l.visual.lead}<Rise by={60}><figure className="fig"><div className="fig-in">{l.visual.fig}</div><figcaption>{l.visual.caption}</figcaption></figure></Rise></section>
-        <section id="demo"><Words>Try it</Words>{l.labLead}<Predict q={l.predict} /><Suspense fallback={<div className="lab" style={{ minHeight: 600 }} />}><L.C /></Suspense><p className="small"><Link className="link" to={`/labs/${L.id}`}>Open this lab on its own page</Link>{ex && <>, or continue with <Link className="link" to={`/labs/${ex.id}`}>{ex.name}</Link></>}</p></section>
-        <section id="math"><Words>The mathematics</Words>{l.math}{l.deeper.map((d) => <Disclosure key={d.title} title={d.title}>{d.body}</Disclosure>)}</section>
-        <section id="code"><Words>In code</Words><p>{l.codeLead}</p><Rise by={50}><Code>{l.code}</Code></Rise></section>
+        <section id="intro"><Words>Introduction</Words><p className="gist">{S.intro}</p><Disclosure title="Read more">{l.intro}</Disclosure></section>
+        <section id="intuition"><Words>The intuition</Words><p className="gist">{S.intuition}</p><Disclosure title="Read more">{l.intuition}</Disclosure></section>
+        <section id="visual"><Words>See it</Words><p className="gist">{S.visual}</p><Rise by={60}><figure className="fig"><div className="fig-in">{l.visual.fig}</div><figcaption>{l.visual.caption}</figcaption></figure></Rise><Disclosure title="What am I looking at?">{l.visual.lead}</Disclosure></section>
+        <section id="demo"><Words>Try it</Words><p className="gist">{S.lab}</p><Disclosure title="More about this lab">{l.labLead}</Disclosure><Predict q={l.predict} /><Suspense fallback={<div className="lab" style={{ minHeight: 600 }} />}><L.C /></Suspense><p className="small"><Link className="link" to={`/labs/${L.id}/play`}>Open this lab on its own page</Link>{ex && <>, or continue with <Link className="link" to={`/labs/${ex.id}`}>{ex.name}</Link></>}</p></section>
+        <section id="math"><Words>The mathematics</Words><p className="gist">{S.math}</p><Disclosure title="See it as formulas">{l.math}</Disclosure>{l.deeper.map((d) => <Disclosure key={d.title} title={d.title}>{d.body}</Disclosure>)}</section>
+        <section id="code"><Words>In code</Words><p className="gist">The same idea in Python.</p><Disclosure title="Show the code"><p>{l.codeLead}</p><Code>{l.code}</Code></Disclosure></section>
         <section id="applications"><Words>Where it is used</Words><div className="apps">{l.apps.map(([t, d]) => <Rise key={t} by={44}><div className="app"><h3>{t}</h3><p>{d}</p></div></Rise>)}</div></section>
         <section id="check"><Words>Check yourself</Words><After c={check} /><Check id={l.id} qs={l.quiz} /><Rise by={50}><div className="recap"><h3>What to remember</h3><ul>{l.recap.map((r) => <li key={r}>{r}</li>)}</ul></div></Rise></section>
         <section id="reading"><Words>Further reading</Words><PaperList items={l.reading.map(paper)} /></section>

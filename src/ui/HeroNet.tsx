@@ -84,9 +84,9 @@ export default function HeroNet({ onInput }: { onInput?: (v: Float32Array) => vo
     </div>
   )
 }
-export function HeroCaption({ d }: { d: Digits }) {
+export function HeroCaption({ d, plain, quiet }: { d: Digits; /** No play button, for a digit that stays put. */ plain?: boolean; /** The answer has not been reached yet. */ quiet?: boolean }) {
   return <div className="hero-cap">
-    <p>{d.empty ? <b>Draw a digit on the grid.</b> : <><b>It reads this as {d.ans}, <span className="num">{d.sure}%</span> sure.</b> Draw your own on the grid.</>}</p>
-    <div className="row"><button className="btn" onClick={d.clear}>Clear</button><button className="btn" onClick={d.step}>Next digit</button><button className="btn icon" aria-label={d.auto ? 'Pause animation' : 'Play animation'} onClick={d.toggle}><Icon name={d.auto ? 'pause' : 'play'} /></button></div>
+    <p>{d.empty || quiet ? <b>{d.empty ? 'Draw a digit on the grid.' : 'Try it: draw your own digit on the squares.'}</b> : <><b>It reads this as {d.ans}, <span className="num">{d.sure}%</span> sure.</b> Draw your own on the grid.</>}</p>
+    <div className="row"><button className="btn" onClick={d.clear}>Clear</button><button className="btn" onClick={d.step}>Next digit</button>{!plain && <button className="btn icon" aria-label={d.auto ? 'Pause animation' : 'Play animation'} onClick={d.toggle}><Icon name={d.auto ? 'pause' : 'play'} /></button>}</div>
   </div>
 }

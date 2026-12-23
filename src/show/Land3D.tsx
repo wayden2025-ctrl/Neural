@@ -5,6 +5,7 @@ import type { MotionValue } from 'motion/react'
 import { descend, height, LAND, lay, slope, type End } from '../engine/landscape'
 import type { Vec2 } from '../engine/optim'
 import { Pace } from '../worlds/stage'
+import { Warm } from './studio'
 import type { V3 } from './kit'
 
 const S = 3.5, UP = 2.5, LO = -1.12, MAX = 60, MARKS = 6000, FLOOR = -1.1
@@ -104,5 +105,5 @@ function World({ p, lr, api, onEnd, still }: { p: MotionValue<number>; lr: numbe
 }
 export default function Land3D({ seen, ...rest }: { p: MotionValue<number>; seen: boolean; lr: number; api: RefObject<LandApi | null>; onEnd: (e: End | null) => void; still: boolean }) {
   const [ready, setReady] = useState(false)
-  return <div className={'land-3d' + (ready ? ' ready' : '')} role="img" aria-label="A hilly surface with one deep valley and three shallower ones. Balls dropped on it step downhill."><Canvas flat frameloop={seen ? 'always' : 'demand'} dpr={[1, 1.75]} camera={{ position: [0, 17, 10], fov: 36, near: 0.5, far: 90 }} gl={{ antialias: true, alpha: true }} onCreated={() => requestAnimationFrame(() => setReady(true))}><Pace max={1.75} /><hemisphereLight args={["#ffffff", "#8A5FC4", 2.2]} /><directionalLight position={[-6, 9, 5]} intensity={1.6} /><World {...rest} /></Canvas></div>
+  return <div className={'land-3d' + (ready ? ' ready' : '')} role="img" aria-label="A hilly surface with one deep valley and three shallower ones. Balls dropped on it step downhill."><Canvas flat frameloop={!ready ? 'never' : seen ? 'always' : 'demand'} dpr={[1, 1.75]} camera={{ position: [0, 17, 10], fov: 36, near: 0.5, far: 90 }} gl={{ antialias: true, alpha: true }}><Warm done={() => setReady(true)} /><Pace max={1.75} /><hemisphereLight args={["#ffffff", "#8A5FC4", 2.2]} /><directionalLight position={[-6, 9, 5]} intensity={1.6} /><World {...rest} /></Canvas></div>
 }

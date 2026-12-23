@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, CustomBlending, HalfFloatType, MathUtils, NoBlending, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Points, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type Group, type PerspectiveCamera } from 'three'
 import type { MotionValue } from 'motion/react'
 import { Pace } from '../worlds/stage'
+import { Warm } from '../show/studio'
 import { ground } from './ground'
 import { COUNT, type Shape, type Tag } from './bag'
 import { blend, type Plate } from './plates'
@@ -93,5 +94,5 @@ export default function Beads({ deck, at, seen, calm, sky }: BeadsProps & { deck
   const names = useRef<HTMLDivElement>(null), [go, setGo] = useState(false), [ready, setReady] = useState(false), [paint, setPaint] = useState<ReturnType<typeof ground>>(null), max = useMemo(() => (matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75), [])
   useEffect(() => { const t = setTimeout(() => setGo(true), document.documentElement.dataset.go ? 620 : 0); return () => clearTimeout(t) }, [])
   useEffect(() => { const g = ground(sky.current!, deck.plates); setPaint(() => g); return () => g?.free() }, [sky, deck])
-  return <div className={'beads' + (ready ? ' ready' : '')} aria-hidden>{go && <Canvas flat linear frameloop={seen ? 'always' : 'never'} dpr={[1, max]} camera={{ position: [0, 0, 15], fov: 30, near: 1, far: 60 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }} onCreated={() => setTimeout(() => setReady(true), 80)}><Pace max={max} /><Field deck={deck} at={at} calm={calm} paint={paint} names={names} /></Canvas>}<div className="names" ref={names} /></div>
+  return <div className={'beads' + (ready ? ' ready' : '')} aria-hidden>{go && <Canvas flat linear frameloop={ready && seen ? 'always' : 'never'} dpr={[1, max]} camera={{ position: [0, 0, 15], fov: 30, near: 1, far: 60 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}><Warm done={() => setReady(true)} /><Pace max={max} /><Field deck={deck} at={at} calm={calm} paint={paint} names={names} /></Canvas>}<div className="names" ref={names} /></div>
 }

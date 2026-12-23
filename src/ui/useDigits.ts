@@ -6,14 +6,14 @@ import { useReduced } from './hooks'
 const ORDER = [7, 3, 0, 4, 2, 9, 6, 5, 8, 1]
 const best = (t: MlpTrace) => t.probs.indexOf(Math.max(...t.probs))
 /** The digit on show and the network's real reading of it. Shared by the 3D and the flat opening. */
-export function useDigits(onInput: ((v: Float32Array) => void) | undefined, seen: boolean) {
+export function useDigits(onInput: ((v: Float32Array) => void) | undefined, seen: boolean, /** Keep one digit until the visitor asks for another. */ hold = false) {
   const reduced = useReduced(), pool = useMemo(() => ORDER.map((d) => pool2(SAMPLES[d].find((s) => best(digitMlp.run(s)) === d) ?? SAMPLES[d][0], 28, 'avg')), [])
-  const [k, setK] = useState(0), [input, setInput] = useState(pool[0]), [auto, setAuto] = useState(!reduced), t0 = useRef(performance.now()), own = useRef(false), last = useRef<[number, number] | null>(null), settle = useRef(0)
+  const [k, setK] = useState(0), [input, setInput] = useState(pool[0]), [auto, setAuto] = useState(!reduced && !hold), t0 = useRef(performance.now()), own = useRef(false), last = useRef<[number, number] | null>(null), settle = useRef(0)
   const tr = useMemo(() => digitMlp.run14(input), [input]), empty = !input.some((v) => v > 0), ans = best(tr)
   useEffect(() => onInput?.(input), [input, onInput])
   const show = useCallback((n: number) => { own.current = false; t0.current = performance.now(); setK(n); setInput(pool[n % pool.length]) }, [pool])
   useEffect(() => { if (reduced) setAuto(false) }, [reduced])
-  useEffect(() => { if (!auto || !seen) return; const t = setInterval(() => { if (!document.hidden) show(k + 1) }, 5200); return () => clearInterval(t) }, [auto, k, show, seen])
+  useEffect(() => { if (!auto || !seen || hold) return; const t = setInterval(() => { if (!document.hidden) show(k + 1) }, 5200); return () => clearInterval(t) }, [auto, k, show, seen, hold])
   useEffect(() => () => clearTimeout(settle.current), [])
   /** Ink at grid position (x, y), joined to the previous point of the same stroke. */
   const ink = (x: number, y: number, fresh: boolean) => {

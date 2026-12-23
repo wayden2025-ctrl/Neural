@@ -1,7 +1,7 @@
 import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, MaxEquation, OneFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three'
 import type { MlpTrace } from '../engine/digits'
 import { rng } from '../engine/rng'
-import { n1, n2, out, pixel, wiresFor } from './digitnet'
+import { pixel } from './digitnet'
 import { G, GSCALE, TINT, type Atlas } from './galaxy'
 
 /* ---- the brain: two folded halves, temporal lobes, cerebellum, and stem, with the front toward +x ---- */
@@ -43,18 +43,16 @@ function brainPoint(R: () => number, P: Float32Array, N: Float32Array, i: number
   }
 }
 
-/** Every point has three homes: on the brain, in the network, and in the ink of one of 1,000 digits. */
+/** Every point has three homes: on the brain, in the squares of the picture, and in the ink of one of 1,000 digits. */
 export function cloudGeometry(n: number, tr: MlpTrace, atlas: Atlas) {
   const R = rng(11), A = new Float32Array(n * 3), N = new Float32Array(n * 3), B = new Float32Array(n * 3), C = new Float32Array(n * 3), O = new Float32Array(n * 2), S = new Float32Array(n * 4), K = new Float32Array(n * 3)
-  const ws = wiresFor(tr), lit = Array.from(tr.input, (v, i) => [v, i]).filter(([v]) => v > 0.1).map(([, i]) => i)
+  const lit = Array.from(tr.input, (v, i) => [v, i]).filter(([v]) => v > 0.1).map(([, i]) => i)
   const ink = Array.from({ length: G.n }, (_, k) => { const o: number[] = []; for (let i = 0; i < 784; i++) if (atlas.px[k * 784 + i] > 110) o.push(i); return o })
   for (let i = 0; i < n; i++) {
-    const dust = i % 36 === 0; for (let k = 0; k < 4; k++) S[i * 4 + k] = R()
+    const dust = i < n / 36; for (let k = 0; k < 4; k++) S[i * 4 + k] = R()
     if (dust) { const r = 5 + 11 * R(), u = R() * 2 - 1, t = R() * 6.2832, s = Math.sqrt(1 - u * u); for (const X of [A, B, C]) { X[i * 3] = r * s * Math.cos(t); X[i * 3 + 1] = r * u * 0.6; X[i * 3 + 2] = r * s * Math.sin(t) - 3 } K.set([0.5, i % 10, 1], i * 3); continue }
     const h = brainPoint(R, A, N, i), q = R(); let b: number[]
-    if (q < 0.5) { const w = ws[Math.floor(R() * ws.length)], t = R(), v = 1 - t, m = (w.a[0] + w.b[0]) / 2, b0 = v * v * v, b1 = 3 * v * v * t, b2 = 3 * v * t * t, b3 = t * t * t; b = [b0 * w.a[0] + (b1 + b2) * m + b3 * w.b[0], (b0 + b1) * w.a[1] + (b2 + b3) * w.b[1], (b0 + b1) * w.a[2] + (b2 + b3) * w.b[2]] }
-    else if (q < 0.78) { const c = pixel(lit[Math.floor(R() * lit.length)]), j = () => (R() - 0.5) * 0.28; b = [c[0] + j(), c[1] + j(), c[2] + j() + 0.1] }
-    else { const j = Math.floor(R() * 42), c = j < 16 ? n1(j) : j < 32 ? n2(j - 16) : out(j - 32), u = R() * 2 - 1, t = R() * 6.2832, s = Math.sqrt(1 - u * u) * 0.24; b = [c[0] + s * Math.cos(t), c[1] + u * 0.24, c[2] + s * Math.sin(t)] }
+    { const c = pixel(q < 0.7 ? lit[Math.floor(R() * lit.length)] : Math.floor(R() * 196)), j = () => (R() - 0.5) * 0.26; b = [c[0] + j(), c[1] + j(), c[2] + j() * 0.5 + 0.1] }
     B.set(b, i * 3)
     const k = i % G.n, L = ink[k], e = L[Math.floor(R() * L.length)]
     C.set([G.pos[k * 3], G.pos[k * 3 + 1], G.pos[k * 3 + 2]], i * 3); O.set([((e % 28) + R()) / 28 - 0.5, 0.5 - (Math.floor(e / 28) + R()) / 28], i * 2); K.set([h, G.label[k], 0], i * 3)
@@ -105,8 +103,8 @@ export const cloudMaterial = () => new ShaderMaterial({
       cA*=.1+1.25*lit*lit*lit*(.1+.9*aK.x*aK.x); cA+=vec3(.2,.75,.9)*rim*.3;
       cA=mix(cA,vec3(1.,.93,.75),min(1.,beat*.75*aK.x+ring*1.1+near*.75));
       float aA=smoothstep(-.05,.45,face)*(1.-hidden(position))*smoothstep(-1.16,-.8,position.y)*.62;
-      vec3 cB=mix(vec3(.75,.93,1.),vec3(1.,.72,.55),step(.62,aR.z)), cC=PAL[int(aK.y+.5)];
-      vec3 col=mix(mix(cA,cB,m1),cC,m2); float a=mix(mix(aA,mix(.6,.05,uNet),m1),mix(.7,.1,uTiles),m2)*bt; a*=1.-.72*max(sin(m1*3.14159),sin(m2*3.14159));
+      vec3 cB=vec3(.62,.9,.95), cC=PAL[int(aK.y+.5)];
+      vec3 col=mix(mix(cA,cB,m1),cC,m2); float a=mix(mix(aA,mix(.3,.0,uNet),m1),mix(.7,.1,uTiles),m2)*bt; a*=1.-.72*max(sin(m1*3.14159),sin(m2*3.14159));
       if(dust){ col=mix(vec3(.55,.85,.95),cC,.35); a=(.2+.3*sin(uT*.8+s*40.)*aR.y)*uBorn; }
       float blur=dust?1.1:clamp(abs(-mv.z-uFocus)*.16*(1.-m1*(1.-m2)),0.,2.2), z=(m1<.5&&!dust?.0175:.022)+.014*aR.z; z*=1.+blur;
       gl_PointSize=clamp(uPx*z/-mv.z,1.,44.); a/=1.+blur*blur*1.4; a*=smoothstep(.6,2.2,-mv.z);
@@ -123,7 +121,7 @@ export const tilesMaterial = (map: unknown) => new ShaderMaterial({
     void main(){ vec4 mv=modelViewMatrix*vec4(ry(uRC)*(aC*${GSCALE.toFixed(2)}),1.); vec4 c=projectionMatrix*mv; vec2 dd=(c.xy/c.w-uMouse)*vec2(uAsp,1.); float near=exp(-dot(dd,dd)*30.);
       vH=step(abs(aI.x-uHot),.5); mv.xy+=position.xy*(.46+.12*near+.5*vH); mv.z+=vH*.5; gl_Position=projectionMatrix*mv; vU=uv;
       vT=(vec2(mod(aI.x,${G.cols}.),${G.rows - 1}.-floor(aI.x/${G.cols}.))+uv)/vec2(${G.cols}.,${G.rows}.); vW=aI.z;
-      vC=vec4(mix(PAL[int(aI.y+.5)],vec3(1.),.25*near+.6*vH),uOn*(1.05+.4*near+.4*vH)*smoothstep(.8,3.,-mv.z)*clamp(1.75-(-mv.z)*.04,.35,1.15)); }`,
+      vC=vec4(mix(PAL[int(aI.y+.5)],vec3(1.),.25*near+.6*vH),uOn*(1.05+.4*near+.4*vH)*smoothstep(.8,3.,-mv.z)*clamp(1.75-(-mv.z)*.04,.8,1.15)); }`,
   fragmentShader: `uniform sampler2D uMap; varying vec2 vT,vU; varying vec4 vC; varying float vW,vH;
     void main(){ float i=texture2D(uMap,vT).r; vec2 q=abs(vU-.5); float d=length(vU-.5)*2.; float ring=max(vW*.55,vH)*(1.-smoothstep(.02,.07,abs(d-.93))); vec3 c=(vC.rgb*i+vec3(1.,.95,.9)*ring)*vC.a; gl_FragColor=vec4(c,max(c.r,max(c.g,c.b))); }`,
 })

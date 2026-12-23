@@ -6,6 +6,7 @@ import type { ComponentRef } from 'react'
 import { Icon } from '../ui/controls'
 import { useMedia, useReduced, webgl } from '../ui/hooks'
 import { inTurn } from '../show/kit'
+import { Warm } from '../show/studio'
 import { Dust } from '../worlds/parts'
 import { Pace } from '../worlds/stage'
 
@@ -65,9 +66,10 @@ export function Scene({ children, label, camera = [6, 4, 8], target = [0, 0, 0],
         if (k) { turn(k[0], k[1]); e.preventDefault() } else if (e.key === '+' || e.key === '=') zoom(0.88); else if (e.key === '-') zoom(1.14)
       }}>
       {go && <Guard fallback={alt}>
-        <Canvas flat frameloop={!alive || reduced ? 'demand' : seen ? 'always' : 'never'} dpr={[1, touch ? 1.4 : 1.75]} camera={{ position: camera, fov, near: 0.1, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }} onCreated={() => setTimeout(() => setReady(true), 60)} aria-hidden>
+        <Canvas flat frameloop={!ready ? 'never' : !alive || reduced ? 'demand' : seen ? 'always' : 'never'} dpr={[1, touch ? 1.4 : 1.6]} camera={{ position: camera, fov, near: 0.1, far: 200 }} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }} aria-hidden>
+          <Warm done={() => setReady(true)} />
           {alive && <Pace max={touch ? 1.4 : 1.75} />}<Dust color="#C9C4FF" n={150} size={maxDistance * 0.3} />
-          <ambientLight intensity={2.1} /><directionalLight position={[6, 10, 8]} intensity={1.5} /><directionalLight position={[-6, 4, -6]} intensity={0.5} />
+          <ambientLight intensity={2.1} /><directionalLight position={[6, 10, 8]} intensity={1.5} /><directionalLight position={[-6, 4, -6]} intensity={1.2} color="#7FD8FF" /><directionalLight position={[7, -2, -4]} intensity={0.9} color="#FF9AC8" />
           <OrbitControls ref={ctl} makeDefault enableDamping dampingFactor={0.12} enableZoom={live} enableRotate={!touch || live} enablePan={!touch || live} target={target} minDistance={minDistance} maxDistance={maxDistance} />
           <Fit fov={fov} aspect={aspect} />
           <Suspense fallback={null}>{children}</Suspense>

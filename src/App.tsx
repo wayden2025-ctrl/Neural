@@ -6,7 +6,7 @@ import Home from './pages/Home'
 import { glideTo, useGlide } from './ui/glide'
 import { Backdrop } from './ui/Backdrop'
 const Search = lazy(() => import('./ui/Search'))
-const Explore = lazy(() => import('./pages/Explore')), Learn = lazy(() => import('./pages/Learn')), LessonPage = lazy(() => import('./pages/LessonPage')), Labs = lazy(() => import('./pages/Labs')), LabPage = lazy(() => import('./pages/LabPage')), Research = lazy(() => import('./pages/Research')), NotFound = lazy(() => import('./pages/NotFound'))
+const Explore = lazy(() => import('./pages/Explore')), Learn = lazy(() => import('./pages/Learn')), LessonPage = lazy(() => import('./pages/LessonPage')), Labs = lazy(() => import('./pages/Labs')), LabPage = lazy(() => import('./pages/LabPage')), LabPlay = lazy(() => import('./pages/LabPlay')), StartPage = lazy(() => import('./pages/StartPage')), Research = lazy(() => import('./pages/Research')), NotFound = lazy(() => import('./pages/NotFound'))
 
 /** Handmade AI, the companion site where people build their own models. Set VITE_BUILD_URL to its public address before publishing. Without it, the link shows only on this computer. */
 const BUILD_URL: string = import.meta.env.VITE_BUILD_URL || (location.hostname === 'localhost' ? 'http://localhost:5182/' : '')
@@ -50,9 +50,9 @@ function Shell() {
         </nav>
       </div></header>
       <main id="main"><Suspense fallback={<div style={{ minHeight: '80vh' }} />}><Routes>
-        <Route path="/" element={<Home />} /><Route path="/explore" element={<Explore />} /><Route path="/learn" element={<Learn />} /><Route path="/learn/:id" element={<LessonPage />} /><Route path="/labs" element={<Labs />} /><Route path="/labs/:id" element={<LabPage />} /><Route path="/research" element={<Research />} /><Route path="*" element={<NotFound />} />
+        <Route path="/" element={<Home />} /><Route path="/explore" element={<Explore />} /><Route path="/learn" element={<Learn />} /><Route path="/learn/:id" element={<LessonPage />} /><Route path="/labs" element={<Labs />} /><Route path="/labs/:id" element={<LabPage />} /><Route path="/labs/:id/play" element={<LabPlay />} /><Route path="/learn/:id/start" element={<StartPage />} /><Route path="/research" element={<Research />} /><Route path="*" element={<NotFound />} />
       </Routes></Suspense></main>
-      <footer className="foot"><Backdrop art="contour" glow /><div className="wrap"><p className="foot-big">Every model on this site runs in your browser.</p></div><div className="wrap foot-in"><Link to="/" className="brand">NEURAL</Link><nav aria-label="Footer"><Link to="/explore">Explore</Link><Link to="/learn">Learn</Link><Link to="/labs">Labs</Link><Link to="/research">Research</Link></nav></div></footer>
+      {!/^\/labs\/[^/]+\/?$|\/start\/?$/.test(loc.pathname) && <footer className="foot"><Backdrop art="contour" glow /><div className="wrap"><p className="foot-big">Every model on this site runs in your browser.</p></div><div className="wrap foot-in"><Link to="/" className="brand">NEURAL</Link><nav aria-label="Footer"><Link to="/explore">Explore</Link><Link to="/learn">Learn</Link><Link to="/labs">Labs</Link><Link to="/research">Research</Link></nav></div></footer>}
       {search && <Suspense fallback={null}><Search onClose={() => setSearch(false)} /></Suspense>}
     </>
   )

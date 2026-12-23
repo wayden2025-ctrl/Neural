@@ -39,7 +39,7 @@ export default function Descent() {
   useEffect(() => { if (!seen || reduced || !webgl) return; const t = setInterval(() => { if (began.current) clearInterval(t); else if (p.get() > 0.45 && api.current) drop(8) }, 250); return () => clearInterval(t) }, [seen, reduced, p])
   return <section ref={track} className={'land' + (webgl && !reduced ? ' deep' : '')}><div className="land-pin">
     {near && (webgl ? <Suspense fallback={null}><Land3D p={p} seen={seen} lr={STEPS[size]} api={api} onEnd={onEnd} still={reduced} /></Suspense> : <Map2D api={api} lr={STEPS[size]} onEnd={onEnd} />)}
-    <div className="wrap land-h"><Words>Learning is stepping downhill</Words><p>Height shows how wrong a network is at each setting of its numbers. Training feels the slope underfoot and takes a step down. Press anywhere on the land to drop a ball.</p></div>
+    <div className="wrap land-h"><Words>Learning is stepping downhill</Words><p>High ground means wrong answers. Press anywhere to drop a ball and watch it roll down.</p></div>
     <div className="wrap land-c">
       <div className="land-k"><span id="step-size">Step size</span><div className="seg" role="group" aria-labelledby="step-size">{SIZE.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => { setSize(s.id); api.current?.clear(); drop(12) }}>{s.name}</button>)}</div><button type="button" className="btn primary lg" onClick={() => drop(20)}><Icon name="plus" />Drop 20 balls</button><button type="button" className="btn lg" onClick={() => { began.current = true; api.current?.clear() }}>Clear</button></div>
       <p>{SIZE.find((s) => s.id === size)!.say} <Link className="link" to="/learn/gradient-descent">Learn why</Link></p>

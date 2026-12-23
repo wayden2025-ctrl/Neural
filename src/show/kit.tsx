@@ -1,8 +1,11 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer } from '@react-three/drei'
+import { Pace } from '../worlds/stage'
+import { Reflections, Warm } from './studio'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, MathUtils, NormalBlending, Object3D, PerspectiveCamera, ShaderMaterial, Vector3 } from 'three'
-import { useMedia, useReduced, webgl } from '../ui/hooks'
+import { useReduced, webgl } from '../ui/hooks'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { Floor, Orbits } from './detail'
 
 export type V3 = [number, number, number]
 class Guard extends Component<{ fallback: ReactNode; children: ReactNode }, { bad: boolean }> {
@@ -11,11 +14,9 @@ class Guard extends Component<{ fallback: ReactNode; children: ReactNode }, { ba
   render() { return this.state.bad ? this.props.fallback : this.props.children }
 }
 /** A small photo studio made of light panels, so glossy objects have something to reflect. */
-export function Studio() {
-  return <><ambientLight intensity={0.9} /><directionalLight position={[-3, 9, 5]} intensity={1.35} /><directionalLight position={[7, 2, 5]} intensity={0.45} />
-    <Environment resolution={64} frames={1}><color attach="background" args={['#B9BEDD']} />
-      <Lightformer intensity={5} position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[10, 5, 1]} /><Lightformer intensity={2.4} position={[-6, 1, 3]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} /><Lightformer intensity={2} color="#FFE2C8" position={[6, 0, 3]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
-    </Environment></>
+export function Studio({ calm }: { /** Softer light that keeps flat faces in their true color. */ calm?: boolean }) {
+  return <><ambientLight intensity={calm ? 0.55 : 0.9} /><directionalLight position={[-3, 9, 5]} intensity={1.35} /><directionalLight position={[7, 2, 5]} intensity={calm ? 0.35 : 0.45} />
+    <directionalLight position={[-5, 3, -6]} intensity={calm ? 0.7 : 1.1} color="#7FD8FF" /><directionalLight position={[6, 1, -5]} intensity={calm ? 0.6 : 0.9} color="#FF9AC8" />{!calm && <Reflections />}</>
 }
 /** Fits the model to the frame. With `side`, wide frames keep it in their right part and leave the left for words. */
 function Fit({ fov, aspect, side }: { fov: number; aspect: number; side?: boolean }) {
@@ -43,22 +44,22 @@ if (typeof addEventListener === 'function') addEventListener('scroll', () => { m
 export function inTurn(start: () => void) {
   if (!waiting.length) since = performance.now()
   waiting.push(start); const run = () => {
-    const t = performance.now(); if (t - moved < 110 && t - since < 1100) { pump = window.setTimeout(run, 60); return } // wait for a pause in the scroll, but not for long
+    const t = performance.now(); if (document.documentElement.dataset.go || (t - moved < 110 && t - since < 1100)) { pump = window.setTimeout(run, 60); return } // wait for a pause in the scroll, but not for long
     waiting.shift()?.(); since = t; pump = waiting.length ? window.setTimeout(run, 140) : 0 
   }
   if (!pump) pump = window.setTimeout(run, 0)
   return () => { const i = waiting.indexOf(start); if (i >= 0) waiting.splice(i, 1) }
 }
-export function Stage({ children, camera = [3.4, 2.6, 7.4], fov = 30, aspect = 1.45, turn = 0.35, fallback = null, side }: { children: ReactNode; camera?: V3; fov?: number; aspect?: number; turn?: number; fallback?: ReactNode; side?: boolean }) {
-  const box = useRef<HTMLDivElement>(null), [near, setNear] = useState(false), [seen, setSeen] = useState(false), [ready, setReady] = useState(false), reduced = useReduced(), touch = useMedia('(pointer: coarse)')
+export function Stage({ children, camera = [3.4, 2.6, 7.4], fov = 30, aspect = 1.45, turn = 0.35, fallback = null, side, bare, calm, lit }: { /** The scene brings its own lights, with shadows. */ lit?: boolean; children: ReactNode; camera?: V3; fov?: number; aspect?: number; turn?: number; fallback?: ReactNode; side?: boolean; /** Leaves out the floor and rings. */ bare?: boolean; calm?: boolean }) {
+  const box = useRef<HTMLDivElement>(null), [near, setNear] = useState(false), [seen, setSeen] = useState(false), [ready, setReady] = useState(false), [warm, setWarm] = useState(false), reduced = useReduced()
   useEffect(() => {
-    let drop = () => {}; const a = new IntersectionObserver(([e]) => { drop(); if (e.isIntersecting) drop = inTurn(() => setNear(true)); else { setNear(false); setReady(false) } }, { rootMargin: '900px' }), b = new IntersectionObserver(([e]) => setSeen(e.isIntersecting))
+    let drop = () => {}; const a = new IntersectionObserver(([e]) => { drop(); if (e.isIntersecting) drop = inTurn(() => setNear(true)); else { setNear(false); setReady(false); setWarm(false) } }, { rootMargin: '900px' }), b = new IntersectionObserver(([e]) => setSeen(e.isIntersecting))
     a.observe(box.current!); b.observe(box.current!); return () => { drop(); a.disconnect(); b.disconnect() }
   }, [])
   if (!webgl) return <div className="stage" ref={box}>{fallback}</div>
   return <div className={'stage' + (ready ? ' ready' : '')} ref={box} aria-hidden>{near && <Guard fallback={fallback}>
-    <Canvas flat frameloop={reduced ? 'demand' : seen ? 'always' : 'never'} dpr={[1, touch ? 1.5 : 1.75]} camera={{ position: camera, fov, near: 0.1, far: 80 }} gl={{ antialias: true, alpha: true }} onCreated={() => requestAnimationFrame(() => setReady(true))}>
-      <Fit fov={fov} aspect={aspect} side={side} /><Studio /><Sway turn={turn}>{children}</Sway>
+    <Canvas resize={{ offsetSize: true, scroll: false }} flat shadows={lit ? 'percentage' : false} frameloop={!warm ? 'never' : reduced ? 'demand' : seen ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: camera, fov, near: 0.1, far: 80 }} gl={{ antialias: true, alpha: true }} ><Warm done={() => { setWarm(true); setTimeout(() => setReady(true), 60) }} /><Pace max={1.5} />
+      <Fit fov={fov} aspect={aspect} side={side} />{!lit && <Studio calm={calm} />}<Sway turn={turn}>{children}{!bare && <><Floor y={-1.55} r={3.1} /><Orbits r={2.35} /></>}</Sway>
     </Canvas></Guard>}</div>
 }
 
@@ -105,6 +106,7 @@ const o = new Object3D(), col = new Color()
 export function Many({ items, shape = 'ball', from, speed = 5, gloss = 0.25, stagger = 0, grow }: { /** Scales every copy, for fading a group in and out. */ grow?: React.RefObject<number>; items: Item[]; shape?: 'ball' | 'box'; from?: V3[]; speed?: number; gloss?: number; stagger?: number }) {
   const ref = useRef<InstancedMesh>(null), n = items.length, reduced = useReduced(), inv = useThree((s) => s.invalidate)
   const now = useMemo(() => ({ p: Float32Array.from(items.flatMap((i, k) => from?.[k] ?? i.p)), s: new Float32Array(n * 3), c: Float32Array.from(items.flatMap((i) => new Color(i.c).toArray())), t: 0 }), [n]) // eslint-disable-line
+  const block = useMemo(() => (shape === 'box' ? new RoundedBoxGeometry(1, 1, 1, 3, 0.07) : null), [shape]); useEffect(() => () => block?.dispose(), [block])
   const goal = useMemo(() => items.map((i) => ({ ...i, rgb: new Color(i.c).toArray() })), [items])
   useEffect(() => inv(), [goal, inv])
   useFrame((_, raw) => {
@@ -118,6 +120,6 @@ export function Many({ items, shape = 'ball', from, speed = 5, gloss = 0.25, sta
     }
     m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true
   })
-  return <instancedMesh ref={ref} args={[undefined, undefined, n]} frustumCulled={false}>{shape === 'ball' ? <sphereGeometry args={[1, 32, 24]} /> : <boxGeometry args={[1, 1, 1]} />}<meshPhysicalMaterial roughness={gloss} metalness={0} clearcoat={0.5} clearcoatRoughness={0.25} envMapIntensity={0.2} /></instancedMesh>
+  return <instancedMesh ref={ref} args={[undefined, undefined, n]} frustumCulled={false}>{block ? <primitive object={block} attach="geometry" /> : <sphereGeometry args={[1, 48, 32]} />}<meshPhysicalMaterial roughness={gloss} metalness={0.05} clearcoat={0.8} clearcoatRoughness={0.15} envMapIntensity={0.4} /></instancedMesh>
 }
 export const at = (v: V3) => new Vector3(...v)

@@ -43,3 +43,12 @@ export function useTitle(t: string) {
 const KEY = 'neural.completed'
 export const getDone = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') } catch { return [] } }
 export function markDone(id: string) { try { localStorage.setItem(KEY, JSON.stringify([...new Set([...getDone(), id])])) } catch { /* storage unavailable: progress is simply not kept */ } }
+
+/** True once a page change has finished. Parts below the first screen wait for it, so the change itself stays smooth. */
+export function useSettled() {
+  const [ok, set] = useState(() => !document.documentElement.dataset.go)
+  useEffect(() => { if (ok) return; const t = setInterval(() => { if (!document.documentElement.dataset.go) { clearInterval(t); set(true) } }, 80); return () => clearInterval(t) }, [ok])
+  return ok
+}
+/** Fetches the pages a reader is about to open once this one has come to rest. */
+export function usePrepare(key: string, get: () => void) { useEffect(() => { const t = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(get), 1400); return () => clearTimeout(t) }, [key]) } // eslint-disable-line react-hooks/exhaustive-deps

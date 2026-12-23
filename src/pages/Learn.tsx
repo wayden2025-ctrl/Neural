@@ -8,7 +8,6 @@ import { Stage, Words3, type Story } from '../beads/Stage'
 import { Shout } from '../ui/Cta'
 import { LessonMap, nextLesson } from '../ui/LessonMap'
 import { getDone, useTitle } from '../ui/hooks'
-import { glideTo } from '../ui/glide'
 import { Words } from '../ui/Rise'
 
 const Beads = lazy(() => import('../beads/Shared')), IDS = ['path', ...LESSONS.map((l) => LESSON_SHAPE[l.id])], LOOK = IDS.map((id) => LOOKS[id]), BIG = ['', ...LESSONS.map((l) => WORD[l.id])]
@@ -17,7 +16,7 @@ const stories = (done: string[]): Story[] => LESSONS.map((l) => ({ id: l.id, nam
   <motion.div className="acts" style={{ y: b }}><Shout to={`/learn/${l.id}`}>{done.includes(l.id) ? 'Read it again' : 'Open the lesson'}</Shout><Link className="link" to={`/labs/${l.labId}`}>{lab(l.labId)!.name}</Link></motion.div></> }))
 export default function Learn() {
   useTitle('Learn'); const done = getDone(), next = nextLesson()
-  return <><Stage beads={Beads} ids={IDS} plates={LOOK} stories={stories(done)} label="Lessons" behind={(at) => <Words3 at={at} words={BIG} />} open={<><Words as="h1" now>Learn</Words><p className="lead">Six lessons on one path. {done.length ? `You have finished ${done.length} of ${LESSONS.length}.` : 'Scroll to walk along it, or go straight in.'}</p>
-    <div className="acts"><Shout to={next ? `/learn/${next.id}` : '/labs'}>{next ? `${done.length ? 'Continue with' : 'Start with'} ${next.title.toLowerCase()}` : 'Go to the labs'}</Shout><Link className="link" to="#map" onClick={() => glideTo(document.getElementById('map')!)}>See the map</Link></div></>} />
+  return <><Stage beads={Beads} ids={IDS} plates={LOOK} stories={stories(done)} label="Lessons" behind={(at) => <Words3 at={at} words={BIG} />} open={<><Words as="h1" now>Learn</Words><p className="lead">Six lessons on one path. {done.length ? `You have finished ${done.length} of ${LESSONS.length}.` : 'Each one starts from zero.'}</p>
+    <div className="acts"><Shout to={next ? `/learn/${next.id}` : '/labs'}>{next ? `${done.length ? 'Continue with' : 'Start with'} ${next.title.toLowerCase()}` : 'Go to the labs'}</Shout></div></>} />
     <section id="map" className="wrap after"><Words>Which lesson builds on which</Words><LessonMap /></section></>
 }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BufferAttribute, DoubleSide, Group, Mesh, PlaneGeometry, type Texture } from 'three'
+import { BufferAttribute, DoubleSide, Group, Mesh, PlaneGeometry, BufferGeometry, type Texture } from 'three'
 import { createNet, dataset, forward, trainEpoch } from '../engine/mlp'
 import { gradient, initOpt, optStep, SURFACES } from '../engine/optim'
 import { digitCnn, SAMPLES } from '../engine/models'
@@ -13,10 +13,11 @@ import { mapTexture } from '../three/maps'
 import { sampleScene } from '../labs/FilterLab'
 import { Preview } from '../ui/Preview'
 import { useReduced } from '../ui/hooks'
+import { contours } from '../ui/draw'
 import { Many, Stage, Wires, type Item, type V3, type Wire } from './kit'
 
 const WHITE = '#ECEAF8', SUN = '#FFD24A', CORAL = '#FF9A6B', INK = '#23233A'
-const every = (ms: number, on = true) => { const [n, set] = useState(0); useEffect(() => { if (!on) return; const t = setInterval(() => { if (!document.hidden) set((v) => v + 1) }, ms); return () => clearInterval(t) }, [ms, on]); return n }
+const every = (ms: number, run = true) => { const [n, set] = useState(0), on = useContext(Awake) && run; useEffect(() => { if (!on) return; const t = setInterval(() => { if (!document.hidden) set((v) => v + 1) }, ms); return () => clearInterval(t) }, [ms, on]); return n }
 
 /** A trained 2-5-4-1 network. A test point circles through the data and every ball shows its real activation. */
 const NET = (() => { const d = dataset('moons', 0.12, 150); let n = createNet([2, 5, 4, 1], 'tanh', 4); for (let e = 0; e < 60; e++) n = trainEpoch(n, d, 0.35, 10, 0, e); return n })
@@ -27,7 +28,8 @@ function NetworkModel({ back }: { back?: boolean }) {
   const items = useMemo(() => pos.flatMap((ps, l) => ps.map((p, i): Item => { const v = l === 3 ? act[l][i] * 2 - 1 : act[l][i], s = 0.2 + 0.13 * Math.min(1, Math.abs(v)) + (l === 3 ? 0.12 : 0); return { p, s: [s, s, s], c: l === 3 ? SUN : v >= 0 ? WHITE : back ? INK : CORAL } })), [pos, act, back])
   const wires = useMemo(() => net.weights.flatMap((m, l) => m.flatMap((row, j) => row.map((w, i): Wire => ({ a: pos[l][i], b: pos[l + 1][j], v: Math.max(-1, Math.min(1, w / 2.2)), layer: l })))), [net, pos])
   useFrame(({ clock }) => { dir.current = back && Math.floor(clock.elapsedTime / 3.1) % 2 ? 1 : 0 })
-  return <><Wires wires={wires} pos={WHITE} neg={back ? INK : CORAL} layers={3} thick={1.3} back={dir} /><Many items={items} speed={4} stagger={0.05} /></>
+  const rings = useRef<Group>(null); useFrame(({ clock }) => rings.current?.children.forEach((c, i) => c.rotation.set(clock.elapsedTime * 0.5 + i, clock.elapsedTime * 0.35 + i * 2, 0)))
+  return <><Wires wires={wires} pos={WHITE} neg={back ? INK : CORAL} layers={3} thick={1.3} back={dir} /><Many items={items} speed={4} stagger={0.05} /><group ref={rings}>{items.map((it, i) => <mesh key={i} position={it.p}><torusGeometry args={[it.s[0] * 1.5, 0.008, 6, 64]} /><meshBasicMaterial color={WHITE} transparent opacity={0.55} /></mesh>)}</group></>
 }
 
 function terrain(f: (x: number, y: number) => number, r: number, size: number, tall: number, lo: [number, number, number], hi: [number, number, number]) {
@@ -35,20 +37,22 @@ function terrain(f: (x: number, y: number) => number, r: number, size: number, t
   let a = Infinity, b = -Infinity; const v = Array.from({ length: p.count }, (_, i) => { const h = f((p.getX(i) / size) * 2 * r, (p.getZ(i) / size) * 2 * r); a = Math.min(a, h); b = Math.max(b, h); return h })
   v.forEach((h, i) => { const t = (h - a) / (b - a); p.setY(i, t * tall); for (let k = 0; k < 3; k++) c[i * 3 + k] = ((lo[k] + (hi[k] - lo[k]) * t) / 255) ** 2.2 })
   g.setAttribute('color', new BufferAttribute(c, 3)); g.computeVertexNormals()
-  return { g, y: (h: number) => ((h - a) / (b - a)) * tall }
+  const y = (h: number) => ((h - a) / (b - a)) * tall, levels = Array.from({ length: 11 }, (_, i) => a + ((i + 0.5) / 11) * (b - a)), k = size / 2 / r
+  const lines = new BufferGeometry(); lines.setAttribute('position', new BufferAttribute(new Float32Array(contours(f, r, levels, 70).flatMap((segs, l) => segs.flatMap(([p0, q0, p1, q1]) => [p0 * k, y(levels[l]) + 0.012, q0 * k, p1 * k, y(levels[l]) + 0.012, q1 * k]))), 3))
+  return { g, y, lines }
 }
 /** Momentum at a rate of 0.05 rolling down the rippled bowl: the run described in the lesson. */
 function DescentModel() {
-  const S = SURFACES[4], { g, y } = useMemo(() => terrain(S.f, S.range, 4.2, 1.7, [14, 58, 168], [128, 200, 255]), [S]), ball = useRef<Mesh>(null)
+  const S = SURFACES[4], { g, y, lines } = useMemo(() => terrain(S.f, S.range, 4.2, 1.7, [14, 58, 168], [128, 200, 255]), [S]), ball = useRef<Mesh>(null)
   const path = useMemo(() => { const out: V3[] = []; let s = initOpt(S.start); for (let i = 0; i < 130; i++) { out.push([(s.p[0] / S.range) * 2.1, y(S.f(...s.p)) + 0.13, (s.p[1] / S.range) * 2.1]); s = optStep('momentum', s, gradient(S.f, s.p), 0.05) } return out }, [S, y])
   const trail = useMemo(() => path.filter((_, i) => i % 3 === 0).map((p, i): Item => ({ p: [p[0], p[1] - 0.08, p[2]], s: [0.035, 0.035, 0.035], c: i % 2 ? '#FFB37A' : '#FF8A4C' })), [path])
   useFrame(({ clock }) => { const t = Math.min(path.length - 1.01, (clock.elapsedTime % 7) * 26), i = Math.floor(t), k = t - i, a = path[i], b = path[i + 1]; ball.current?.position.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k) })
-  return <group position={[0, -0.8, 0]}><mesh geometry={g}><meshPhysicalMaterial vertexColors side={DoubleSide} roughness={0.35} clearcoat={0.4} envMapIntensity={0.25} /></mesh><mesh ref={ball}><sphereGeometry args={[0.15, 32, 24]} /><meshPhysicalMaterial color={SUN} roughness={0.2} clearcoat={1} /></mesh><Many items={trail} stagger={0.03} /></group>
+  return <group position={[0, -0.8, 0]}><mesh geometry={g}><meshPhysicalMaterial vertexColors side={DoubleSide} roughness={0.35} clearcoat={0.4} envMapIntensity={0.25} /></mesh><lineSegments geometry={lines}><lineBasicMaterial color="#FFFFFF" transparent opacity={0.55} /></lineSegments><mesh ref={ball}><sphereGeometry args={[0.15, 32, 24]} /><meshPhysicalMaterial color={SUN} roughness={0.2} clearcoat={1} /></mesh><Many items={trail} stagger={0.03} /></group>
 }
 function WaveModel() {
-  const f = useMemo(() => (x: number, y: number) => Math.sin(x) * Math.cos(y), []), { g, y } = useMemo(() => terrain(f, 3, 4.2, 1.5, [14, 58, 168], [128, 200, 255]), [f]), tip = useRef<Group>(null)
+  const f = useMemo(() => (x: number, y: number) => Math.sin(x) * Math.cos(y), []), { g, y, lines } = useMemo(() => terrain(f, 3, 4.2, 1.5, [14, 58, 168], [128, 200, 255]), [f]), tip = useRef<Group>(null)
   useFrame(({ clock }) => { const a = clock.elapsedTime * 0.5, x = 1.7 * Math.cos(a), z = 1.7 * Math.sin(a * 1.3), gx = Math.cos(x) * Math.cos(z), gz = -Math.sin(x) * Math.sin(z); if (tip.current) { tip.current.position.set(x * 0.7, y(f(x, z)), z * 0.7); tip.current.rotation.set(Math.atan(gz * 0.9), 0, -Math.atan(gx * 0.9)) } })
-  return <group position={[0, -0.7, 0]}><mesh geometry={g}><meshPhysicalMaterial vertexColors side={DoubleSide} roughness={0.35} clearcoat={0.4} envMapIntensity={0.25} /></mesh>
+  return <group position={[0, -0.7, 0]}><mesh geometry={g}><meshPhysicalMaterial vertexColors side={DoubleSide} roughness={0.35} clearcoat={0.4} envMapIntensity={0.25} /></mesh><lineSegments geometry={lines}><lineBasicMaterial color="#FFFFFF" transparent opacity={0.55} /></lineSegments>
     <group ref={tip}><mesh position={[0, 0.03, 0]}><boxGeometry args={[0.8, 0.03, 0.8]} /><meshPhysicalMaterial color={SUN} transparent opacity={0.86} roughness={0.2} /></mesh><mesh position={[0, 0.12, 0]}><sphereGeometry args={[0.1, 24, 18]} /><meshPhysicalMaterial color="#FF7A3D" roughness={0.2} clearcoat={1} /></mesh></group></group>
 }
 
@@ -97,9 +101,12 @@ function FilterModel() {
   return <group rotation={[0, 0.35, 0]}><group position={[0.25, 0, 0.45]}><Sheet t={a} size={size} /></group><group position={[-0.15, 0, -0.9]}><group position={[0.9, 0.5, 0]}><Sheet t={b} size={size} /></group></group><group ref={k} position={[0, 0, 0.95]}><Many items={tiles} shape="box" /></group></group>
 }
 
-const CAM: Record<string, V3> = { 'neural-network': [1.6, 1.7, 7.2], backpropagation: [1.6, 1.7, 7.2], 'gradient-descent': [3.2, 3.9, 6.2], surfaces: [3.2, 3.7, 6.2], cnn: [0.8, 1.5, 8], attention: [3.6, 4.3, 5.4], transformer: [3.2, 2.9, 6.8], 'reinforcement-learning': [2.6, 4.2, 5.6], filters: [1.4, 0.9, 7.4] }
+export const CAM: Record<string, V3> = { 'neural-network': [1.6, 1.7, 7.2], backpropagation: [1.6, 1.7, 7.2], 'gradient-descent': [3.2, 3.9, 6.2], surfaces: [3.2, 3.7, 6.2], cnn: [0.8, 1.5, 8], attention: [3.6, 4.3, 5.4], transformer: [3.2, 2.9, 6.8], 'reinforcement-learning': [2.6, 4.2, 5.6], filters: [1.4, 0.9, 7.4] }
+/** Only the model on show keeps recalculating. */
+export const Awake = createContext(true)
+const KINDS: Record<string, () => ReactNode> = { 'neural-network': () => <NetworkModel />, backpropagation: () => <NetworkModel back />, 'gradient-descent': () => <DescentModel />, surfaces: () => <WaveModel />, cnn: () => <CnnModel />, attention: () => <AttentionModel />, transformer: () => <TransformerModel />, 'reinforcement-learning': () => <GridModel />, filters: () => <FilterModel /> }
+export const Shape = ({ id }: { id: string }) => <>{KINDS[id]?.()}</>
 /** The display model for a lab. Everything it shows is computed by the same code as the lab. */
 export default function Model({ id, side }: { id: string; side?: boolean }) {
-  const M = { 'neural-network': NetworkModel, 'gradient-descent': DescentModel, surfaces: WaveModel, cnn: CnnModel, attention: AttentionModel, transformer: TransformerModel, 'reinforcement-learning': GridModel, filters: FilterModel }[id]
-  return <Stage camera={CAM[id]} turn={0.3} side={side} fallback={<div className="thumb"><Preview id={id} /></div>}>{id === 'backpropagation' ? <NetworkModel back /> : M ? <M /> : null}</Stage>
+  return <Stage camera={CAM[id]} turn={0.3} side={side} fallback={<div className="thumb"><Preview id={id} /></div>}><Shape id={id} /></Stage>
 }

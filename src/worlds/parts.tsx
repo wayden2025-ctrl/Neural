@@ -12,7 +12,7 @@ export const glsl = (h: string) => `vec3(${rgb(h).map((v) => v.toFixed(3)).join(
 export function useFree(...things: { dispose: () => void }[]) { useEffect(() => () => things.forEach((t) => t.dispose()), things) } // eslint-disable-line
 
 /** Many copies of one small shape in a single draw. `place` sets C (center), Z (size), K (color) and E (own light) for each copy. */
-export function copies(shape: 'box' | 'ball', n: number, attrs: Attrs, detail = 16) {
+export function copies(shape: 'box' | 'ball', n: number, attrs: Attrs, detail = 24) {
   const b = shape === 'box' ? new BoxGeometry(1, 1, 1) : new SphereGeometry(0.5, detail, Math.round(detail * 0.7)), g = new InstancedBufferGeometry()
   g.setAttribute('position', b.getAttribute('position')); g.setAttribute('normal', b.getAttribute('normal')); g.setIndex(b.getIndex()); g.instanceCount = n
   for (const [k, [s, d]] of Object.entries(attrs)) g.setAttribute(k, new InstancedBufferAttribute(d, s))
@@ -26,7 +26,7 @@ export const solid = (decl: string, place: string, uniforms: Uniforms = {}, box 
   fragmentShader: `varying vec3 vN,vK,vB,vV; varying float vE;
     void main(){ vec3 n=normalize(vN),v=normalize(vV); float l=max(0.,dot(n,normalize(vec3(-.45,.8,.5)))), r=max(0.,dot(n,normalize(vec3(.8,-.1,.35)))), f=pow(1.-max(0.,dot(n,v)),3.);
       vec3 h=normalize(normalize(vec3(-.45,.8,.5))+v); float s=pow(max(0.,dot(n,h)),42.);
-      vec3 c=vK*(.2+.78*l+.2*r)+vK*vE+vec3(.7,.8,1.)*(s*.32+f*.16);
+      vec3 c=vK*(.2+.78*l+.2*r)+vK*vE+vec3(.7,.8,1.)*(s*.45+f*.38)+vec3(1.,.6,.85)*pow(max(0.,dot(n,normalize(vec3(.6,.5,-.62)))),3.)*.22;
       ${box ? 'vec3 a=abs(vB)*2.; float e=max(min(a.x,a.y),max(min(a.y,a.z),min(a.x,a.z))); c+=(vK*.5+.12)*smoothstep(.86,.98,e);' : ''}
       gl_FragColor=vec4(c,1.); }`,
 })
