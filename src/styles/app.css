@@ -548,3 +548,5 @@ html[data-go=dive]::view-transition-new(copy) { animation: bench-in .62s .12s cu
 .plain { font: 620 clamp(19px, 1.65vw, 25px)/1.28 var(--display); letter-spacing: -.014em; text-wrap: pretty; } .split p.plain, .sec-h .plain, .ground .split p.plain { color: var(--text); font-size: clamp(19px, 1.65vw, 25px); max-width: 26em; } .land-h p.plain { font-size: clamp(18px, 1.65vw, 25px); line-height: 1.28; max-width: 24em; text-shadow: none; } .plain + p { margin-top: 10px; } .land-h p { text-shadow: none; }
 .sec-h span.plain { display: block; margin-bottom: 4px; }
 @media (max-width: 900px) { .land-h p.plain { font-size: 17.5px; } .plain + p { margin-top: 6px; } .land-h .plain + p { font-size: 15px; line-height: 1.4; } }
+.logo { display: block; height: 34px; width: auto; } .foot .logo { height: 60px; }
+.nav .brand { color: #000; padding: 5px 8px; margin-left: -8px; }
